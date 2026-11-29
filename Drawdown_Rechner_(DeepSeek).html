@@ -63,6 +63,12 @@
     const HISTORY_KEY = 'drawdown_history';
     const HISTORY_MAX = 20;
 
+    const FIXED_ENTRIES = [
+        { symbol: 'GC=F', name: 'Gold Futures' },
+        { symbol: 'SSAC.SW', name: 'iShares MSCI ACWI UCITS ETF' },
+        { symbol: 'ZGLD.SW', name: 'Swisscanto Gold ETF' }
+    ];
+
     // ---------- Formatierung ----------
     function formatAmount(value) {
         if (value === null || value === undefined || isNaN(value)) return '–';
@@ -123,15 +129,30 @@
     }
 
     // ---------- Verlauf ----------
-    function loadHistory() {
+    function getHistoryWithFixed() {
+        let stored = [];
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
-            if (!raw) return [];
-            const arr = JSON.parse(raw);
-            return Array.isArray(arr) ? arr : [];
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) stored = arr;
+            }
         } catch (e) {
-            return [];
+            stored = [];
         }
+
+        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
+        const seen = new Set(fixedSymbolsUpper);
+        const custom = [];
+        for (const e of stored) {
+            if (!e || !e.symbol) continue;
+            const up = e.symbol.toUpperCase();
+            if (seen.has(up)) continue;
+            seen.add(up);
+            custom.push({ symbol: e.symbol, name: e.name || e.symbol });
+        }
+
+        return FIXED_ENTRIES.concat(custom).slice(0, HISTORY_MAX);
     }
 
     function saveHistory(arr) {
@@ -140,15 +161,41 @@
 
     function addToHistory(symbol, name) {
         if (!symbol) return;
-        let arr = loadHistory();
-        arr = arr.filter(e => e.symbol.toUpperCase() !== symbol.toUpperCase());
-        arr.unshift({ symbol: symbol, name: name || symbol });
-        saveHistory(arr);
+        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
+        const up = symbol.toUpperCase();
+
+        if (fixedSymbolsUpper.includes(up)) {
+            renderHistory();
+            return;
+        }
+
+        let custom = [];
+        try {
+            const raw = localStorage.getItem(HISTORY_KEY);
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) {
+                    custom = arr.filter(e => e && e.symbol && !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
+                }
+            }
+        } catch (e) {
+            custom = [];
+        }
+
+        custom = custom.filter(e => e.symbol.toUpperCase() !== up);
+        custom.push({ symbol: symbol, name: name || symbol });
+
+        const maxCustom = HISTORY_MAX - FIXED_ENTRIES.length;
+        if (custom.length > maxCustom) {
+            custom = custom.slice(custom.length - maxCustom);
+        }
+
+        saveHistory(custom);
         renderHistory();
     }
 
     function renderHistory() {
-        const arr = loadHistory();
+        const arr = getHistoryWithFixed();
         while (historySelect.options.length > 1) {
             historySelect.remove(1);
         }
@@ -303,8 +350,15 @@
             const currency = meta.currency || '';
             if (!name) name = meta.longName || meta.shortName || symbol;
 
-            // Börse ermitteln: exchangeName → fullExchangeName → exchange → exchDisp aus Suche
-            const exchangeName = meta.exchangeName || meta.fullExchangeName || meta.exchange || exchangeHint || '–';
+            // Börse: Kürzel + ausgeschriebener Name
+            const exchCode = meta.exchangeName || meta.exchange || exchangeHint || '–';
+            const exchFull = meta.fullExchangeName || null;
+            let exchangeDisplay;
+            if (exchFull && exchFull !== exchCode) {
+                exchangeDisplay = `${exchCode} (${exchFull})`;
+            } else {
+                exchangeDisplay = exchCode;
+            }
 
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
@@ -340,7 +394,7 @@
 
             html += `
                 <div class="result-item"><span class="result-label">Ticker:</span><span class="result-value">${escapeHtml(symbol)}</span></div>
-                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeName)}</span></div>
+                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
                 <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
                 <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
                 <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
