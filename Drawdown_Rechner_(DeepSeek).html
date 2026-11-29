@@ -90,6 +90,17 @@
         return date.toLocaleDateString('de-DE');
     }
 
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            if (m === '"') return '&quot;';
+            return m;
+        });
+    }
+
     // ---------- Datum (Kaufdatum) ----------
     function getDefaultDate() {
         const now = new Date();
@@ -188,7 +199,8 @@
         }
         return {
             symbol: q.symbol,
-            name: q.longname || q.shortname || q.symbol
+            name: q.longname || q.shortname || q.symbol,
+            exchDisp: q.exchDisp || null
         };
     }
 
@@ -264,18 +276,21 @@
         try {
             let symbol = input;
             let name = null;
+            let exchangeHint = null;
             let resolvedFromIsin = false;
 
             if (looksLikeIsin(input)) {
                 const resolved = await lookupSymbol(input);
                 symbol = resolved.symbol;
                 name = resolved.name;
+                exchangeHint = resolved.exchDisp;
                 resolvedFromIsin = true;
             } else {
                 try {
                     const resolved = await lookupSymbol(input);
                     if (resolved.symbol.toUpperCase() === input) {
                         name = resolved.name;
+                        exchangeHint = resolved.exchDisp;
                     }
                 } catch (e) {
                     // Name konnte nicht ermittelt werden – kein Abbruch
@@ -287,6 +302,9 @@
             const currentPrice = meta.regularMarketPrice;
             const currency = meta.currency || '';
             if (!name) name = meta.longName || meta.shortName || symbol;
+
+            // Börse ermitteln: exchangeName → fullExchangeName → exchange → exchDisp aus Suche
+            const exchangeName = meta.exchangeName || meta.fullExchangeName || meta.exchange || exchangeHint || '–';
 
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
@@ -321,8 +339,9 @@
                 : 'Allzeithoch (ATH, 10J):';
 
             html += `
-                <div class="result-item"><span class="result-label">Symbol:</span><span class="result-value">${symbol}</span></div>
-                <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${name}</span></div>
+                <div class="result-item"><span class="result-label">Ticker:</span><span class="result-value">${escapeHtml(symbol)}</span></div>
+                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeName)}</span></div>
+                <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
                 <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
                 <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
                 <div class="result-item"><span class="result-label">Drawdown vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
