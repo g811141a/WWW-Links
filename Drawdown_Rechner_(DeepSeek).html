@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Drawdown-Rechner (Yahoo Finance, mit ISIN-Auflösung)</title>
+    <title>Veränderungs-Rechner (Yahoo Finance, mit ISIN-Auflösung)</title>
     <style>
         * { box-sizing: border-box; }
         html, body { overflow-x: hidden; }
@@ -14,32 +14,14 @@
         .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
         .input-row input[type="text"] { flex: 1; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
         .input-row select { width: 220px; flex-shrink: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; background: #fff; cursor: pointer; }
-
-        /* Datumsfeld: iOS-sicher */
         input[type="date"] {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            min-width: 0;
-            padding: 0.6rem;
-            margin-bottom: 1rem;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 1rem;
-            text-align: left;
-            -webkit-appearance: none;
-            appearance: none;
-            background: #fff;
-            color: #212529;
+            display: block; width: 100%; max-width: 100%; min-width: 0;
+            padding: 0.6rem; margin-bottom: 1rem; border: 1px solid #ccc; border-radius: 6px;
+            font-size: 1rem; text-align: left; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529;
         }
-        /* iOS: innere Datums-Anzeige linksbündig */
-        input[type="date"]::-webkit-date-and-time-value {
-            text-align: left;
-        }
-        input[type="date"]::-webkit-datetime-edit {
-            text-align: left;
-        }
-
+        input[type="date"]::-webkit-date-and-time-value,
+        input[type="date"]::-webkit-datetime-edit { text-align: left; }
         button { background: #0d6efd; color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: 500; }
         button:hover { background: #0b5ed7; }
         button:disabled { background: #6c757d; cursor: not-allowed; }
@@ -54,8 +36,12 @@
         .error { color: #dc3545; font-weight: 500; }
         .coverage-warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 0.5rem; margin-top: 0.5rem; font-size: 0.85rem; color: #856404; }
         .isin-resolved { background: #d1e7dd; border: 1px solid #198754; border-radius: 6px; padding: 0.5rem; margin-bottom: 0.5rem; font-size: 0.9rem; color: #0f5132; }
-
-        /* ---------- iPhone / schmale Bildschirme ---------- */
+        .info-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; background: #ffffff; }
+        .info-box .result-item { border-bottom: 1px solid #f0f0f0; }
+        .info-box .result-item:last-child { border-bottom: none; }
+        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.5rem; }
+        .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; }
+        .chart-caption { font-size: 0.75rem; color: #6c757d; margin-top: 0.25rem; }
         @media (max-width: 600px) {
             body { margin: 0.75rem auto; padding: 0 0.6rem; font-size: 0.95rem; }
             .card { padding: 1rem; border-radius: 10px; }
@@ -70,13 +56,14 @@
             .result-value { text-align: left; width: 100%; }
             .result-label { font-size: 0.82rem; }
             .coverage-warning { font-size: 0.8rem; }
+            .info-box { padding: 0.4rem 0.6rem; }
         }
     </style>
 </head>
 <body>
 
 <div class="card">
-    <h1>📉 Drawdown-Rechner</h1>
+    <h1>📉 Veränderungs-Rechner</h1>
     <p style="font-size:0.9rem; color:#6c757d; margin-top:0;">Kurse von Yahoo Finance (verzögert). ISIN → Ticker-Auflösung via Yahoo Search.</p>
 
     <label for="symbolInput">Wertpapier (Ticker, ISIN oder GC=F für Gold)</label>
@@ -134,6 +121,17 @@
         return `<span class="${cls}">${formatPercentVal(val)}</span>`;
     }
 
+    function formatChangeHtml(absChange, pctChange, currency) {
+        if (absChange === null || absChange === undefined || isNaN(absChange)) return '–';
+        const cls = absChange < 0 ? 'negative' : 'positive';
+        const sign = absChange >= 0 ? '+' : '';
+        const absStr = sign + formatAmount(absChange);
+        const pctStr = pctChange !== null && pctChange !== undefined && !isNaN(pctChange)
+            ? ` (${sign}${formatPercentVal(pctChange)})`
+            : '';
+        return `<span class="${cls}">${absStr} ${currency}${pctStr}</span>`;
+    }
+
     function formatDate(date) {
         if (!date) return '–';
         return date.toLocaleDateString('de-DE');
@@ -178,9 +176,7 @@
                 const arr = JSON.parse(raw);
                 if (Array.isArray(arr)) stored = arr;
             }
-        } catch (e) {
-            stored = [];
-        }
+        } catch (e) { stored = []; }
 
         const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
         const seen = new Set(fixedSymbolsUpper);
@@ -192,7 +188,6 @@
             seen.add(up);
             custom.push({ symbol: e.symbol, name: e.name || e.symbol });
         }
-
         return FIXED_ENTRIES.concat(custom).slice(0, HISTORY_MAX);
     }
 
@@ -204,11 +199,7 @@
         if (!symbol) return;
         const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
         const up = symbol.toUpperCase();
-
-        if (fixedSymbolsUpper.includes(up)) {
-            renderHistory();
-            return;
-        }
+        if (fixedSymbolsUpper.includes(up)) { renderHistory(); return; }
 
         let custom = [];
         try {
@@ -219,17 +210,13 @@
                     custom = arr.filter(e => e && e.symbol && !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
                 }
             }
-        } catch (e) {
-            custom = [];
-        }
+        } catch (e) { custom = []; }
 
         custom = custom.filter(e => e.symbol.toUpperCase() !== up);
         custom.push({ symbol: symbol, name: name || symbol });
 
         const maxCustom = HISTORY_MAX - FIXED_ENTRIES.length;
-        if (custom.length > maxCustom) {
-            custom = custom.slice(custom.length - maxCustom);
-        }
+        if (custom.length > maxCustom) custom = custom.slice(custom.length - maxCustom);
 
         saveHistory(custom);
         renderHistory();
@@ -237,15 +224,12 @@
 
     function renderHistory() {
         const arr = getHistoryWithFixed();
-        while (historySelect.options.length > 1) {
-            historySelect.remove(1);
-        }
+        while (historySelect.options.length > 1) historySelect.remove(1);
         for (const entry of arr) {
             const opt = document.createElement('option');
             opt.value = entry.symbol;
             const label = entry.name && entry.name !== entry.symbol
-                ? `${entry.symbol} – ${entry.name}`
-                : entry.symbol;
+                ? `${entry.symbol} – ${entry.name}` : entry.symbol;
             opt.textContent = label;
             historySelect.appendChild(opt);
         }
@@ -274,22 +258,12 @@
         const searchUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=1&newsCount=0`;
         const url = PROXY + searchUrl;
         const resp = await fetch(url, { credentials: 'omit' });
-        if (!resp.ok) {
-            throw new Error(`Yahoo-Suche fehlgeschlagen: HTTP ${resp.status}`);
-        }
+        if (!resp.ok) throw new Error(`Yahoo-Suche fehlgeschlagen: HTTP ${resp.status}`);
         const json = await resp.json();
-        if (!json.quotes || json.quotes.length === 0) {
-            throw new Error(`Kein Yahoo-Treffer für "${query}" gefunden.`);
-        }
+        if (!json.quotes || json.quotes.length === 0) throw new Error(`Kein Yahoo-Treffer für "${query}" gefunden.`);
         const q = json.quotes[0];
-        if (!q.symbol) {
-            throw new Error(`Yahoo-Suche lieferte kein Symbol für "${query}".`);
-        }
-        return {
-            symbol: q.symbol,
-            name: q.longname || q.shortname || q.symbol,
-            exchDisp: q.exchDisp || null
-        };
+        if (!q.symbol) throw new Error(`Yahoo-Suche lieferte kein Symbol für "${query}".`);
+        return { symbol: q.symbol, name: q.longname || q.shortname || q.symbol, exchDisp: q.exchDisp || null };
     }
 
     async function fetchYahooChart(symbol, range) {
@@ -312,33 +286,21 @@
         let timestamps = data.timestamp || [];
         let closes = (data.indicators.quote[0] || {}).close || [];
         let validCount = timestamps.filter((t, i) => closes[i] != null && closes[i] > 0).length;
-
         if (validCount < 20) {
             data = await fetchYahooChart(symbol, '5y');
             timestamps = data.timestamp || [];
             closes = (data.indicators.quote[0] || {}).close || [];
         }
-
         const points = [];
         for (let i = 0; i < timestamps.length; i++) {
-            if (closes[i] != null && closes[i] > 0) {
-                points.push({ ts: timestamps[i], close: closes[i] });
-            }
+            if (closes[i] != null && closes[i] > 0) points.push({ ts: timestamps[i], close: closes[i] });
         }
-
-        let ath = 0;
-        let athDate = null;
+        let ath = 0, athDate = null;
         for (const p of points) {
-            if (p.close > ath) {
-                ath = p.close;
-                athDate = new Date(p.ts * 1000);
-            }
+            if (p.close > ath) { ath = p.close; athDate = new Date(p.ts * 1000); }
         }
-
         return {
-            ath,
-            athDate,
-            pointCount: points.length,
+            ath, athDate, pointCount: points.length,
             earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null,
             latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null,
             points
@@ -348,6 +310,130 @@
     function calcDrawdown(current, reference) {
         if (!reference || reference <= 0) return null;
         return ((current - reference) / reference) * 100;
+    }
+
+    // ---------- Chart zeichnen ----------
+    function drawChart(canvas, points, markTs, chartStartTs) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !points || points.length < 2) return;
+
+        const startTs = chartStartTs != null ? chartStartTs : points[0].ts;
+        const filtered = points.filter(p => p.ts >= startTs);
+        const data = filtered.length >= 2 ? filtered : points;
+
+        const cssWidth = canvas.clientWidth || 600;
+        const cssHeight = 200;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(cssWidth * dpr);
+        canvas.height = Math.round(cssHeight * dpr);
+        canvas.style.height = cssHeight + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const W = cssWidth, H = cssHeight;
+
+        let min = Infinity, max = -Infinity;
+        for (const p of data) {
+            if (p.close < min) min = p.close;
+            if (p.close > max) max = p.close;
+        }
+        if (min === max) { min -= 1; max += 1; }
+        const span = max - min;
+
+        ctx.font = '10px system-ui, sans-serif';
+        const priceLabels = [];
+        for (let i = 0; i <= 4; i++) {
+            const price = max - (span / 4) * i;
+            priceLabels.push(formatAmount(price));
+        }
+        let maxLabelWidth = 0;
+        for (const label of priceLabels) {
+            const w = ctx.measureText(label).width;
+            if (w > maxLabelWidth) maxLabelWidth = w;
+        }
+        const padL = Math.ceil(maxLabelWidth) + 8;
+        const padR = 8, padT = 12, padB = 28;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const t0 = data[0].ts;
+        const t1 = data[data.length - 1].ts;
+        const tSpan = t1 - t0 || 1;
+
+        function xOf(ts) { return padL + ((ts - t0) / tSpan) * plotW; }
+        function yOf(price) { return padT + (1 - (price - min) / span) * plotH; }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = '#f0f0f0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#6c757d';
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'right';
+        for (let i = 0; i <= 4; i++) {
+            const y = padT + (plotH / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+            ctx.fillText(priceLabels[i], padL - 4, y);
+        }
+
+        const startYear = new Date(t0 * 1000).getFullYear();
+        const endYear = new Date(t1 * 1000).getFullYear();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let y = startYear + 1; y <= endYear; y++) {
+            const jan1 = Date.UTC(y, 0, 1) / 1000;
+            if (jan1 < t0 || jan1 > t1) continue;
+            const x = xOf(jan1);
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.beginPath();
+            ctx.moveTo(x, padT);
+            ctx.lineTo(x, padT + plotH);
+            ctx.stroke();
+            ctx.fillStyle = '#6c757d';
+            ctx.fillText(String(y), x, padT + plotH + 4);
+        }
+
+        ctx.strokeStyle = '#0d6efd';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < data.length; i++) {
+            const x = xOf(data[i].ts);
+            const y = yOf(data[i].close);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH);
+        ctx.lineTo(xOf(data[0].ts), padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(13, 110, 253, 0.08)';
+        ctx.fill();
+
+        if (markTs != null && markTs >= t0 && markTs <= t1) {
+            const xm = xOf(markTs);
+            ctx.strokeStyle = '#dc3545';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(xm, padT);
+            ctx.lineTo(xm, padT + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = '#6c757d';
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillText(formatDate(new Date(t0 * 1000)), padL, padT + plotH + 4);
+        ctx.textAlign = 'right';
+        ctx.fillText(formatDate(new Date(t1 * 1000)), W - padR, padT + plotH + 4);
     }
 
     async function calculate() {
@@ -369,48 +455,47 @@
 
             if (looksLikeIsin(input)) {
                 const resolved = await lookupSymbol(input);
-                symbol = resolved.symbol;
-                name = resolved.name;
-                exchangeHint = resolved.exchDisp;
-                resolvedFromIsin = true;
+                symbol = resolved.symbol; name = resolved.name;
+                exchangeHint = resolved.exchDisp; resolvedFromIsin = true;
             } else {
                 try {
                     const resolved = await lookupSymbol(input);
                     if (resolved.symbol.toUpperCase() === input) {
-                        name = resolved.name;
-                        exchangeHint = resolved.exchDisp;
+                        name = resolved.name; exchangeHint = resolved.exchDisp;
                     }
-                } catch (e) {
-                    // Name konnte nicht ermittelt werden – kein Abbruch
-                }
+                } catch (e) { /* Name nicht ermittelbar – kein Abbruch */ }
             }
 
             const currentData = await fetchYahooChart(symbol, '1d');
             const meta = currentData.meta;
             const currentPrice = meta.regularMarketPrice;
             const currency = meta.currency || '';
+            const prevClose = meta.chartPreviousClose != null ? meta.chartPreviousClose
+                             : (meta.previousClose != null ? meta.previousClose : null);
             if (!name) name = meta.longName || meta.shortName || symbol;
 
             const exchCode = meta.exchangeName || meta.exchange || exchangeHint || '–';
             const exchFull = meta.fullExchangeName || null;
-            let exchangeDisplay;
-            if (exchFull && exchFull !== exchCode) {
-                exchangeDisplay = `${exchCode} (${exchFull})`;
-            } else {
-                exchangeDisplay = exchCode;
+            const exchangeDisplay = (exchFull && exchFull !== exchCode)
+                ? `${exchCode} (${exchFull})` : exchCode;
+
+            let changeAbs = null, changePct = null;
+            if (prevClose != null && prevClose > 0 && currentPrice != null) {
+                changeAbs = currentPrice - prevClose;
+                changePct = (changeAbs / prevClose) * 100;
             }
 
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
 
-            let priceAtDate = null;
-            let actualDateFound = null;
+            let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
             if (targetDate) {
                 const targetTs = new Date(targetDate + 'T23:59:59Z').getTime() / 1000;
                 for (let i = athInfo.points.length - 1; i >= 0; i--) {
                     if (athInfo.points[i].ts <= targetTs) {
                         priceAtDate = athInfo.points[i].close;
                         actualDateFound = new Date(athInfo.points[i].ts * 1000);
+                        targetTsForChart = athInfo.points[i].ts;
                         break;
                     }
                 }
@@ -418,6 +503,21 @@
 
             const ddAth = calcDrawdown(currentPrice, athInfo.ath);
             const ddDate = priceAtDate !== null ? calcDrawdown(currentPrice, priceAtDate) : null;
+
+            // Chart-Zeitraum: 4 Vorjahre + aktuelles Jahr, ggf. ab ATH-Jahr
+            const currentYear = new Date().getFullYear();
+            const defaultStartTs = Date.UTC(currentYear - 4, 0, 1) / 1000;
+            const athTs = athInfo.athDate ? Math.floor(athInfo.athDate.getTime() / 1000) : null;
+            let chartStartTs = defaultStartTs;
+            if (athTs != null) {
+                const athYearStartTs = Date.UTC(new Date(athTs * 1000).getFullYear(), 0, 1) / 1000;
+                if (athYearStartTs < defaultStartTs) {
+                    chartStartTs = athYearStartTs;
+                }
+            }
+            if (athInfo.points.length > 0 && chartStartTs < athInfo.points[0].ts) {
+                chartStartTs = athInfo.points[0].ts;
+            }
 
             addToHistory(symbol, name);
 
@@ -433,38 +533,64 @@
                 : 'Allzeithoch (ATH, 10J):';
 
             html += `
-                <div class="result-item"><span class="result-label">Ticker:</span><span class="result-value">${escapeHtml(symbol)}</span></div>
-                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
-                <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
-                <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
-                <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
-                <div class="result-item"><span class="result-label">Drawdown vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
+                <div class="info-box">
+                    <div class="result-item"><span class="result-label">Ticker:</span><span class="result-value">${escapeHtml(symbol)}</span></div>
+                    <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
+                    <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
+                </div>
             `;
 
-            const earliestStr = athInfo.earliest ? formatDate(athInfo.earliest) : '?';
-            html += `<div class="coverage-warning">ATH-Berechnungsbasis: ${athInfo.pointCount} Tagesdaten, Zeitraum ${earliestStr} bis ${formatDate(athInfo.latest)}.</div>`;
+            html += `
+                <div class="info-box">
+                    <div class="result-item"><span class="result-label">Vortageskurs:</span><span class="result-value">${prevClose != null ? formatAmountWithCurrency(prevClose, currency) : '–'}</span></div>
+                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Veränderung:</span><span class="result-value">${formatChangeHtml(changeAbs, changePct, currency)}</span></div>
+                </div>
+            `;
 
+            // Rahmen 3: Kaufkurs-Bereich MIT Chart
             if (targetDate && priceAtDate !== null) {
                 const formattedDate = actualDateFound ? formatDate(actualDateFound) : targetDate;
                 html += `
-                    <div class="result-item" style="margin-top:0.5rem; border-top:2px solid #dee2e6; padding-top:0.5rem;">
-                        <span class="result-label">Kaufkurs am ${formattedDate}:</span>
-                        <span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span>
-                    </div>
-                    <div class="result-item">
-                        <span class="result-label">Aktueller Kurs:</span>
-                        <span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span>
-                    </div>
-                    <div class="result-item">
-                        <span class="result-label">Drawdown seit ${formattedDate}:</span>
-                        <span class="result-value">${formatPercentHtml(ddDate)}</span>
+                    <div class="info-box">
+                        <div class="result-item">
+                            <span class="result-label">Kaufkurs am ${formattedDate}:</span>
+                            <span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Aktueller Kurs:</span>
+                            <span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Veränderung seit ${formattedDate}:</span>
+                            <span class="result-value">${formatPercentHtml(ddDate)}</span>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="chartKauf" width="600" height="200"></canvas>
+                            <div class="chart-caption">Tageskurs · rote Linie = Kaufdatum · Jahreswechsel markiert</div>
+                        </div>
                     </div>
                 `;
             } else if (targetDate) {
-                html += `<div class="result-item error" style="margin-top:0.5rem;">Für das gewählte Datum liegen keine Kursdaten vor.</div>`;
+                html += `<div class="info-box"><div class="result-item error">Für das gewählte Datum liegen keine Kursdaten vor.</div></div>`;
             }
 
+            // Rahmen 4: ATH-Bereich OHNE Chart
+            const earliestStr = athInfo.earliest ? formatDate(athInfo.earliest) : '?';
+            html += `
+                <div class="info-box">
+                    <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Veränderung vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
+                    <div class="coverage-warning">ATH-Berechnungsbasis: ${athInfo.pointCount} Tagesdaten, Zeitraum ${earliestStr} bis ${formatDate(athInfo.latest)}.</div>
+                </div>
+            `;
+
             resultBox.innerHTML = html;
+
+            // Nur noch Chart im Kaufkurs-Rahmen zeichnen
+            const chartKauf = document.getElementById('chartKauf');
+            if (chartKauf) drawChart(chartKauf, athInfo.points, targetTsForChart, chartStartTs);
 
         } catch (err) {
             resultBox.style.display = 'block';
