@@ -3,13 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Kursblatt</title>
+    <title>INVEST-Kursblatt</title>
     <style>
         * { box-sizing: border-box; }
         html, body { overflow-x: hidden; }
         body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; background: #f5f7fa; }
+
         .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1rem; }
+        .card:last-of-type { margin-bottom: 0; }
+        .result { margin-top: 1rem; margin-bottom: 1rem; padding: 0.75rem; border-radius: 8px; background: #f8f9fa; border: 1px solid #dee2e6; display: none; }
+
         h1 { font-size: 1.5rem; margin-top: 0; }
+        h2 { font-size: 1.1rem; margin: 0 0 0.5rem 0; }
         label { display: block; font-weight: 600; margin-bottom: 0.25rem; font-size: 0.9rem; }
         .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; }
         .input-row input[type="text"] { flex: 1; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
@@ -33,8 +38,8 @@
         button.calc { background: #0d6efd; color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: 500; }
         button.calc:hover { background: #0b5ed7; }
         button.calc:disabled { background: #6c757d; cursor: not-allowed; }
-        .result { margin-top: 1rem; padding: 1rem; border-radius: 8px; background: #f8f9fa; border: 1px solid #dee2e6; display: none; }
-        .result-item { display: flex; justify-content: space-between; align-items: baseline; padding: 0.45rem 0; border-bottom: 1px solid #eee; gap: 1rem; }
+
+        .result-item { display: flex; justify-content: space-between; align-items: baseline; padding: 0.3rem 0; border-bottom: 1px solid #eee; gap: 1rem; }
         .result-item:last-child { border-bottom: none; }
         .result-label { color: #495057; flex-shrink: 0; }
         .result-value { font-weight: 600; text-align: right; word-break: break-word; }
@@ -44,17 +49,126 @@
         .error { color: #dc3545; font-weight: 500; }
         .error-box { background: #f8d7da; border: 1px solid #f5c2c7; border-radius: 8px; padding: 0.75rem 1rem; color: #842029; font-weight: 500; }
         .error-box .error-title { font-weight: 700; margin-bottom: 0.25rem; }
-        .coverage-warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 0.5rem; margin-top: 0.5rem; font-size: 0.85rem; color: #856404; }
-        .isin-resolved { background: #d1e7dd; border: 1px solid #198754; border-radius: 6px; padding: 0.5rem; margin-bottom: 0.5rem; font-size: 0.9rem; color: #0f5132; }
-        .info-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.5rem 0.75rem; margin-top: 0.75rem; background: #ffffff; }
-        .info-box .result-item { border-bottom: 1px solid #f0f0f0; }
+        .coverage-warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 0.4rem; margin-top: 0.4rem; font-size: 0.8rem; color: #856404; }
+        .isin-resolved { background: #d1e7dd; border: 1px solid #198754; border-radius: 6px; padding: 0.4rem; margin-bottom: 0.4rem; font-size: 0.9rem; color: #0f5132; }
+
+        /* Stil der Ausgabe-Rahmen (z. B. Vortageskurs-Kasten) */
+        .info-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.5rem; background: #ffffff; }
+        .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
-        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.5rem; }
+        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; }
         .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; }
-        .chart-caption { font-size: 0.75rem; color: #6c757d; margin-top: 0.25rem; }
+        .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
+
+        /* Tabelle „Eigene Einträge“ */
+        .manage-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .manage-table th, .manage-table td {
+            padding: 0.35rem 0.3rem;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        .manage-table th { color: #495057; font-weight: 600; font-size: 0.8rem; border-bottom: 2px solid #dee2e6; }
+        .manage-table th.col-name,
+        .manage-table th.col-ticker,
+        .manage-table td[data-label="Name"],
+        .manage-table td[data-label="Ticker"] { text-align: left; }
+        .manage-table th.col-date,
+        .manage-table th.col-actions,
+        .manage-table td[data-label="Kaufdatum"],
+        .manage-table td[data-label="Aktion"] { text-align: center; }
+
+        .manage-table td input {
+            width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px;
+            font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
+        }
+        .manage-table td input[type="text"] { text-align: left; }
+        .manage-table td input[type="date"] {
+            display: inline-block; margin: 0; padding: 0.3rem 0.35rem;
+            text-align: center; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529; vertical-align: middle;
+        }
+        .manage-table td input[type="date"]::-webkit-date-and-time-value,
+        .manage-table td input[type="date"]::-webkit-datetime-edit { text-align: center; }
+        .manage-table td input[readonly] { background: #f1f3f5; color: #6c757d; }
+        .manage-table td .cell-actions { display: flex; gap: 0.25rem; justify-content: center; }
+        .manage-table td .cell-actions button {
+            border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.25rem 0.4rem;
+            font-size: 0.82rem; cursor: pointer; line-height: 1;
+        }
+        .manage-table td .cell-actions button.save { border-color: #198754; color: #198754; }
+        .manage-table td .cell-actions button.save:hover { background: #198754; color: #fff; }
+        .manage-table td .cell-actions button.del { border-color: #dc3545; color: #dc3545; }
+        .manage-table td .cell-actions button.del:hover { background: #dc3545; color: #fff; }
+
+        .manage-table .col-name { width: 34%; }
+        .manage-table .col-ticker { width: 26%; }
+        .col-date { width: 22%; }
+        .manage-table .col-actions { width: 18%; }
+
+        /* Erfassungszeile: losgelöst, im Stil der info-box */
+        .new-entry-box {
+            border: 1px solid #adb5bd;
+            border-radius: 8px;
+            padding: 0.3rem 0.5rem;
+            margin-top: 0.75rem;
+            background: #ffffff;
+        }
+        .new-entry-box .entry-hint {
+            font-size: 0.78rem;
+            color: #6c757d;
+            margin: 0 0 0.3rem 0;
+            font-weight: 600;
+        }
+        .new-entry-grid {
+            display: grid;
+            grid-template-columns: 34% 26% 22% 18%;
+            gap: 0.3rem;
+            align-items: center;
+        }
+        .new-entry-grid .new-label {
+            display: none;
+            font-size: 0.72rem;
+            color: #6c757d;
+            font-weight: 600;
+            margin-bottom: 0.1rem;
+        }
+        .new-entry-grid input {
+            width: 100%;
+            min-width: 0;
+            padding: 0.3rem 0.35rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            margin: 0;
+            height: auto;
+            line-height: 1.2;
+            vertical-align: middle;
+        }
+        .new-entry-grid input[type="text"] { text-align: left; }
+        .new-entry-grid input[type="date"] {
+            display: inline-block;
+            margin: 0;
+            padding: 0.3rem 0.35rem;
+            text-align: center;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #fff;
+            color: #212529;
+            vertical-align: middle;
+        }
+        .new-entry-grid input[type="date"]::-webkit-date-and-time-value,
+        .new-entry-grid input[type="date"]::-webkit-datetime-edit { text-align: center; }
+        .new-entry-grid input[readonly] { background: #f1f3f5; color: #6c757d; }
+        .new-entry-grid .new-actions { display: flex; gap: 0.25rem; justify-content: center; }
+        .new-entry-grid .new-actions button {
+            border: 1px solid #198754; color: #198754; background: #fff; border-radius: 4px;
+            padding: 0.25rem 0.5rem; font-size: 0.85rem; cursor: pointer; line-height: 1;
+        }
+        .new-entry-grid .new-actions button:hover { background: #198754; color: #fff; }
+
         @media (max-width: 600px) {
             body { margin: 0.75rem auto; padding: 0 0.6rem; font-size: 0.95rem; }
-            .card { padding: 1rem; border-radius: 10px; }
+            .card { padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
             h1 { font-size: 1.25rem; }
             .input-row { flex-direction: column; }
             .input-row input[type="text"] { width: 100%; }
@@ -62,19 +176,37 @@
             .del-btn { width: 100%; height: 40px; }
             input[type="date"] { width: 100%; }
             button.calc { width: 100%; padding: 0.8rem 1rem; }
-            .result { padding: 0.75rem; }
-            .result-item { flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.5rem 0; }
+            .result { padding: 0.5rem; }
+            .result-item { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.35rem 0; }
             .result-value { text-align: left; width: 100%; }
             .result-label { font-size: 0.82rem; }
-            .coverage-warning { font-size: 0.8rem; }
-            .info-box { padding: 0.4rem 0.6rem; }
+            .coverage-warning { font-size: 0.78rem; }
+            .info-box { padding: 0.25rem 0.4rem; }
+
+            .manage-table thead { display: none; }
+            .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
+            .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.4rem; margin-bottom: 0.5rem; background: #fff; }
+            .manage-table td { border-bottom: none; padding: 0.25rem 0; }
+            .manage-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-align: left; }
+            .manage-table td[data-label="Kaufdatum"]::before,
+            .manage-table td[data-label="Aktion"]::before { text-align: center; }
+            .manage-table td input[type="text"] { text-align: left; }
+            .manage-table td input[type="date"] { text-align: center; }
+            .manage-table td .cell-actions { justify-content: center; }
+            .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; font-size: 0.9rem; }
+
+            .new-entry-grid { grid-template-columns: 1fr; }
+            .new-entry-grid .new-label { display: block; text-align: left; }
+            .new-entry-grid .new-label.label-date,
+            .new-entry-grid .new-label.label-actions { text-align: center; }
+            .new-entry-grid .new-actions { justify-content: center; }
         }
     </style>
 </head>
 <body>
 
 <div class="card">
-    <h1>📉 Kursblatt</h1>
+    <h1>📉 INVEST-Kursblatt</h1>
     <p style="font-size:0.9rem; color:#6c757d; margin-top:0;">Kurse von Yahoo Finance (verzögert). ISIN → Ticker-Auflösung via Yahoo Search.</p>
 
     <label for="symbolInput">Wertpapier (Ticker, ISIN oder GC=F für Gold)</label>
@@ -94,6 +226,50 @@
 
 <div id="resultBox" class="result"></div>
 
+<div class="card">
+    <h2>📋 Eigene Einträge</h2>
+    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt und ist nicht änderbar. Einträge stehen im Verlauf zur Verfügung und sind nach Name aufsteigend sortiert.</p>
+
+    <table class="manage-table" id="manageTable">
+        <thead>
+            <tr>
+                <th class="col-name">Name</th>
+                <th class="col-ticker">Ticker</th>
+                <th class="col-date">Kaufdatum</th>
+                <th class="col-actions">Aktion</th>
+            </tr>
+        </thead>
+        <tbody id="manageTableBody"></tbody>
+    </table>
+
+    <!-- Losgelöste Erfassungszeile im Stil der info-box -->
+    <div class="new-entry-box" id="newEntryBox">
+        <div class="entry-hint">Neuen Eintrag erfassen</div>
+        <div class="new-entry-grid">
+            <div>
+                <div class="new-label">Name</div>
+                <input type="text" id="newName" placeholder="wird automatisch ergänzt" readonly>
+            </div>
+            <div>
+                <div class="new-label">Ticker</div>
+                <input type="text" id="newTicker" placeholder="z.B. AMZN">
+            </div>
+            <div>
+                <div class="new-label label-date">Kaufdatum</div>
+                <input type="date" id="newDate">
+            </div>
+            <div>
+                <div class="new-label label-actions">Aktion</div>
+                <div class="new-actions">
+                    <button type="button" id="newSaveBtn" title="Neuen Eintrag sichern">＋</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="manageStatus" class="hint"></div>
+</div>
+
 <script>
 (function() {
     const symbolInput = document.getElementById('symbolInput');
@@ -102,6 +278,12 @@
     const resultBox = document.getElementById('resultBox');
     const historySelect = document.getElementById('historySelect');
     const deleteBtn = document.getElementById('deleteBtn');
+    const manageTableBody = document.getElementById('manageTableBody');
+    const manageStatus = document.getElementById('manageStatus');
+    const newName = document.getElementById('newName');
+    const newTicker = document.getElementById('newTicker');
+    const newDate = document.getElementById('newDate');
+    const newSaveBtn = document.getElementById('newSaveBtn');
 
     const HISTORY_KEY = 'drawdown_history_v2';
     const HISTORY_MAX = 20;
@@ -112,7 +294,6 @@
         { symbol: 'ZGLD.SW', name: 'Swisscanto Gold ETF' }
     ];
 
-    // Aktuell für Löschung vorgemerkter Eintrag (bleibt erhalten, auch wenn das Dropdown zurückgesetzt wird)
     let pendingDeleteSymbol = null;
 
     function formatAmount(value) {
@@ -170,7 +351,6 @@
 
     dateInput.value = '';
 
-    // ---------- Datum validieren ----------
     function validateDateInput(rawValue) {
         const raw = (rawValue || '').trim();
         if (raw === '') {
@@ -201,6 +381,33 @@
         return { ok: true, value: raw, isDefault: false };
     }
 
+    function validateDateString(rawValue) {
+        const raw = (rawValue || '').trim();
+        if (raw === '') {
+            return { ok: false, message: 'Bitte ein Kaufdatum eingeben.' };
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            return { ok: false, message: 'Kaufdatum im Format TT.MM.JJJJ erforderlich.' };
+        }
+        const parts = raw.split('-');
+        const year = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const day = parseInt(parts[2], 10);
+        const testDate = new Date(Date.UTC(year, month - 1, day));
+        if (testDate.getUTCFullYear() !== year || testDate.getUTCMonth() !== month - 1 || testDate.getUTCDate() !== day) {
+            return { ok: false, message: `Das Datum ${day}.${month}.${year} existiert nicht.` };
+        }
+        if (year < 1900) {
+            return { ok: false, message: `Das Jahr ${year} liegt zu weit in der Vergangenheit.` };
+        }
+        const today = new Date();
+        const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        if (testDate.getTime() > todayUtc) {
+            return { ok: false, message: 'Das Kaufdatum liegt in der Zukunft.' };
+        }
+        return { ok: true, value: raw };
+    }
+
     function showDateError(message) {
         resultBox.style.display = 'block';
         resultBox.innerHTML = `
@@ -219,7 +426,6 @@
 
     dateInput.addEventListener('input', clearDateError);
 
-    // ---------- Verlauf ----------
     function loadHistory() {
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
@@ -242,7 +448,6 @@
 
     function getHistoryWithFixed() {
         const stored = loadHistory();
-
         const fixedResolved = FIXED_ENTRIES.map(f => {
             const match = stored.find(e => e.symbol.toUpperCase() === f.symbol.toUpperCase());
             return {
@@ -251,10 +456,8 @@
                 buyDate: match && match.buyDate ? match.buyDate : null
             };
         });
-
         const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
         const custom = stored.filter(e => !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
-
         return fixedResolved.concat(custom).slice(0, HISTORY_MAX);
     }
 
@@ -284,6 +487,7 @@
 
         saveHistory(fixedStored.concat(trimmedCustom));
         renderHistory();
+        renderManageTable();
     }
 
     function deleteHistoryEntry(symbol) {
@@ -300,6 +504,7 @@
         if (!exists) {
             alert('Der Eintrag „' + symbol + '" wurde im Verlauf nicht gefunden.');
             renderHistory();
+            renderManageTable();
             return;
         }
 
@@ -310,9 +515,9 @@
         saveHistory(filtered);
         pendingDeleteSymbol = null;
         renderHistory();
+        renderManageTable();
     }
 
-    // Löschbutton-Zustand anhand des vorgemerkten Symbols aktualisieren
     function updateDeleteButton() {
         if (!pendingDeleteSymbol) {
             deleteBtn.disabled = true;
@@ -346,7 +551,6 @@
         }
         historySelect.disabled = arr.length === 0;
 
-        // Falls der vorgemerkte Eintrag nicht mehr existiert: zurücksetzen
         if (pendingDeleteSymbol) {
             const stillExists = arr.some(e => e.symbol.toUpperCase() === pendingDeleteSymbol.toUpperCase());
             if (!stillExists) pendingDeleteSymbol = null;
@@ -357,11 +561,8 @@
     historySelect.addEventListener('change', function() {
         const val = historySelect.value;
         if (!val) return;
-
-        // Vormerken für Löschung
         pendingDeleteSymbol = val;
         updateDeleteButton();
-
         const entry = findEntry(val);
         symbolInput.value = val;
         dateInput.value = (entry && entry.buyDate) ? entry.buyDate : getDefaultDate();
@@ -380,6 +581,231 @@
     });
 
     renderHistory();
+
+    function normalizeNameForSort(name) {
+        return String(name || '')
+            .replace(/^[\s\p{P}]+/u, '')
+            .trim();
+    }
+
+    function getCustomEntriesSortedByName() {
+        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
+        const custom = loadHistory().filter(e => !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
+        return custom.sort((a, b) => {
+            const an = normalizeNameForSort(a.name || a.symbol || '');
+            const bn = normalizeNameForSort(b.name || b.symbol || '');
+            return an.localeCompare(bn, 'de', { sensitivity: 'base', numeric: true });
+        });
+    }
+
+    function renderManageTable() {
+        manageTableBody.innerHTML = '';
+
+        const rows = getCustomEntriesSortedByName();
+
+        for (const entry of rows) {
+            const tr = document.createElement('tr');
+            tr.dataset.mode = 'edit';
+            tr.dataset.symbol = entry.symbol;
+
+            const tdName = document.createElement('td');
+            tdName.dataset.label = 'Name';
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = entry.name || entry.symbol;
+            nameInput.readOnly = true;
+            tdName.appendChild(nameInput);
+
+            const tdTicker = document.createElement('td');
+            tdTicker.dataset.label = 'Ticker';
+            const tickerInput = document.createElement('input');
+            tickerInput.type = 'text';
+            tickerInput.value = entry.symbol;
+            tdTicker.appendChild(tickerInput);
+
+            const tdDate = document.createElement('td');
+            tdDate.dataset.label = 'Kaufdatum';
+            const dateInputEl = document.createElement('input');
+            dateInputEl.type = 'date';
+            dateInputEl.value = entry.buyDate || '';
+            tdDate.appendChild(dateInputEl);
+
+            const tdActions = document.createElement('td');
+            tdActions.dataset.label = 'Aktion';
+            const actions = document.createElement('div');
+            actions.className = 'cell-actions';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'save';
+            saveBtn.textContent = '✔';
+            saveBtn.title = 'Änderungen speichern';
+            saveBtn.addEventListener('click', function() {
+                handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'del';
+            delBtn.textContent = '✕';
+            delBtn.title = 'Eintrag löschen';
+            delBtn.addEventListener('click', function() {
+                handleDeleteRow(entry.symbol);
+            });
+
+            actions.appendChild(saveBtn);
+            actions.appendChild(delBtn);
+            tdActions.appendChild(actions);
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdTicker);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdActions);
+            manageTableBody.appendChild(tr);
+        }
+    }
+
+    function setManageStatus(text, isError) {
+        manageStatus.textContent = text || '';
+        manageStatus.style.color = isError ? '#dc3545' : '#198754';
+    }
+
+    async function resolveNameForTicker(rawTicker) {
+        const input = (rawTicker || '').trim().toUpperCase();
+        if (!input) throw new Error('Bitte einen Ticker eingeben.');
+        const resolved = await lookupSymbol(input);
+        const finalSymbol = resolved.symbol || input;
+        const finalName = resolved.name || finalSymbol;
+        return { symbol: finalSymbol, name: finalName };
+    }
+
+    async function handleAddRow(rawTicker, rawDate) {
+        setManageStatus('', false);
+        const ticker = (rawTicker || '').trim().toUpperCase();
+        const dateStr = (rawDate || '').trim();
+
+        if (!ticker) {
+            setManageStatus('Bitte einen Ticker eingeben.', true);
+            return;
+        }
+
+        const dateCheck = validateDateString(dateStr);
+        if (!dateCheck.ok) {
+            setManageStatus(dateCheck.message, true);
+            return;
+        }
+
+        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
+        const stored = loadHistory();
+        if (stored.some(e => e.symbol.toUpperCase() === ticker) || fixedSymbolsUpper.includes(ticker)) {
+            setManageStatus('Der Ticker „' + ticker + '" ist bereits im Verlauf vorhanden.', true);
+            return;
+        }
+
+        setManageStatus('Name wird ermittelt…', false);
+        try {
+            const resolved = await resolveNameForTicker(ticker);
+            const up = resolved.symbol.toUpperCase();
+            if (loadHistory().some(e => e.symbol.toUpperCase() === up)) {
+                setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits im Verlauf vorhanden.', true);
+                return;
+            }
+
+            upsertHistoryEntry(resolved.symbol, resolved.name, dateCheck.value);
+            newTicker.value = '';
+            newDate.value = '';
+            setManageStatus('Eintrag „' + resolved.symbol + '“ gesichert.', false);
+        } catch (err) {
+            setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true);
+        }
+    }
+
+    async function handleSaveRow(originalSymbol, rawTicker, rawDate) {
+        setManageStatus('', false);
+        const ticker = (rawTicker || '').trim().toUpperCase();
+        const dateStr = (rawDate || '').trim();
+
+        if (!ticker) {
+            setManageStatus('Bitte einen Ticker eingeben.', true);
+            return;
+        }
+        const dateCheck = validateDateString(dateStr);
+        if (!dateCheck.ok) {
+            setManageStatus(dateCheck.message, true);
+            return;
+        }
+
+        const stored = loadHistory();
+        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
+        const originalUpper = originalSymbol.toUpperCase();
+        const tickerUpper = ticker.toUpperCase();
+
+        const duplicate = stored.some(e =>
+            e.symbol.toUpperCase() === tickerUpper && e.symbol.toUpperCase() !== originalUpper
+        );
+        if (duplicate || (fixedSymbolsUpper.includes(tickerUpper) && tickerUpper !== originalUpper)) {
+            setManageStatus('Der Ticker „' + ticker + '" ist bereits im Verlauf vorhanden.', true);
+            return;
+        }
+
+        try {
+            let newName;
+            if (tickerUpper === originalUpper) {
+                const existing = findEntry(originalSymbol);
+                newName = existing ? existing.name : originalSymbol;
+            } else {
+                setManageStatus('Name wird ermittelt…', false);
+                const resolved = await resolveNameForTicker(ticker);
+                newName = resolved.name;
+                if (loadHistory().some(e =>
+                    e.symbol.toUpperCase() === resolved.symbol.toUpperCase() &&
+                    e.symbol.toUpperCase() !== originalUpper
+                )) {
+                    setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits im Verlauf vorhanden.', true);
+                    return;
+                }
+                const filtered = stored.filter(e => e.symbol.toUpperCase() !== originalUpper);
+                saveHistory(filtered);
+            }
+
+            upsertHistoryEntry(ticker, newName, dateCheck.value);
+            setManageStatus('Eintrag „' + ticker + '“ aktualisiert.', false);
+        } catch (err) {
+            setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true);
+        }
+    }
+
+    function handleDeleteRow(symbol) {
+        setManageStatus('', false);
+        const up = symbol.toUpperCase();
+        const stored = loadHistory();
+        if (!stored.some(e => e.symbol.toUpperCase() === up)) {
+            setManageStatus('Eintrag nicht gefunden.', true);
+            renderManageTable();
+            return;
+        }
+        const confirmed = confirm('Eintrag „' + symbol + '“ dauerhaft löschen?');
+        if (!confirmed) return;
+
+        const filtered = stored.filter(e => e.symbol.toUpperCase() !== up);
+        saveHistory(filtered);
+        pendingDeleteSymbol = null;
+        renderHistory();
+        renderManageTable();
+        setManageStatus('Eintrag „' + symbol + '“ gelöscht.', false);
+    }
+
+    newSaveBtn.addEventListener('click', function() {
+        handleAddRow(newTicker.value, newDate.value);
+    });
+    newTicker.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); }
+    });
+    newDate.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); }
+    });
+
+    renderManageTable();
 
     const PROXY = 'https://proxy.cors.dev/';
 
