@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>INVEST-Kursblatt</title>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <style>
         * { box-sizing: border-box; }
-        html, body { overflow-x: hidden; }
+        html, body { overflow-x: hidden; max-width: 100vw; }
         body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; background: #f5f7fa; }
 
         .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1rem; }
@@ -16,25 +17,34 @@
         h1 { font-size: 1.5rem; margin-top: 0; }
         h2 { font-size: 1.1rem; margin: 0 0 0.5rem 0; }
         label { display: block; font-weight: 600; margin-bottom: 0.25rem; font-size: 0.9rem; }
-        .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; }
+
+        .lucide { width: 18px; height: 18px; stroke-width: 2px; }
+
+        .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; flex-wrap: wrap; }
         .input-row input[type="text"] { flex: 1; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
         .input-row select { width: 200px; flex-shrink: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; background: #fff; cursor: pointer; }
-        .del-btn {
-            flex-shrink: 0; width: 42px; padding: 0; border: 1px solid #dc3545; border-radius: 6px;
-            background: #fff; color: #dc3545; font-size: 1.1rem; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
+
+        .icon-btn {
+            flex-shrink: 0; width: 42px; padding: 0; border: 1px solid #ccc; border-radius: 6px;
+            background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
         }
-        .del-btn:hover:not(:disabled) { background: #dc3545; color: #fff; }
-        .del-btn:disabled { border-color: #ccc; color: #ccc; cursor: not-allowed; background: #f8f9fa; }
+        .icon-btn:hover:not(:disabled) { background: #f0f0f0; }
+        .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .icon-btn.danger { border-color: #dc3545; }
+        .icon-btn.danger:hover:not(:disabled) { background: #dc3545; }
+        .icon-btn.danger:hover:not(:disabled) .lucide { color: #fff; }
+
+        /* Datumsfelder – ohne Kalender-Icon, aber Klick öffnet nativen Picker */
         input[type="date"] {
             display: block; width: 100%; max-width: 100%; min-width: 0;
-            padding: 0.6rem; margin-bottom: 1rem; border: 1px solid #ccc; border-radius: 6px;
+            padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;
             font-size: 1rem; text-align: left; -webkit-appearance: none; appearance: none;
             background: #fff; color: #212529;
         }
         input[type="date"]::-webkit-date-and-time-value,
         input[type="date"]::-webkit-datetime-edit { text-align: left; }
         input[type="date"].input-error { border-color: #dc3545; background: #fff5f5; }
+
         button.calc { background: #0d6efd; color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: 500; }
         button.calc:hover { background: #0b5ed7; }
         button.calc:disabled { background: #6c757d; cursor: not-allowed; }
@@ -52,31 +62,40 @@
         .coverage-warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 0.4rem; margin-top: 0.4rem; font-size: 0.8rem; color: #856404; }
         .isin-resolved { background: #d1e7dd; border: 1px solid #198754; border-radius: 6px; padding: 0.4rem; margin-bottom: 0.4rem; font-size: 0.9rem; color: #0f5132; }
 
-        /* Stil der Ausgabe-Rahmen (z. B. Vortageskurs-Kasten) */
         .info-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.5rem; background: #ffffff; }
         .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
-        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; }
+
+        .chart-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+        .chart-controls button {
+            border: 1px solid #adb5bd; background: #fff; border-radius: 6px; padding: 0.3rem 0.6rem;
+            font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;
+        }
+        .chart-controls button.active { background: #e7f1ff; border-color: #0d6efd; }
+        .chart-controls button .lucide { width: 14px; height: 14px; }
+
+        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; position: relative; }
         .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; }
         .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
+        .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .chart-legend .legend-item { display: flex; align-items: center; gap: 0.2rem; }
+        .chart-legend .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+        .swatch-green { background: #198754; }
+        .swatch-red { background: #dc3545; }
+        .swatch-yellow { background: #ffc107; }
+        .swatch-orange { background: #fd7e14; }
 
-        /* Tabelle „Eigene Einträge“ */
+        .week-range-wrap { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
+        .week-range-bar { position: relative; width: 60px; height: 8px; background: #dee2e6; border-radius: 4px; flex-shrink: 0; }
+        .week-range-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: #dc3545; border-radius: 1px; transform: translateX(-50%); }
+
         .manage-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        .manage-table th, .manage-table td {
-            padding: 0.35rem 0.3rem;
-            border-bottom: 1px solid #eee;
-            vertical-align: middle;
-        }
+        .manage-table th, .manage-table td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; vertical-align: middle; }
         .manage-table th { color: #495057; font-weight: 600; font-size: 0.8rem; border-bottom: 2px solid #dee2e6; }
-        .manage-table th.col-name,
-        .manage-table th.col-ticker,
-        .manage-table td[data-label="Name"],
-        .manage-table td[data-label="Ticker"] { text-align: left; }
-        .manage-table th.col-date,
-        .manage-table th.col-actions,
-        .manage-table td[data-label="Kaufdatum"],
-        .manage-table td[data-label="Aktion"] { text-align: center; }
-
+        .manage-table th.col-name, .manage-table th.col-ticker,
+        .manage-table td[data-label="Name"], .manage-table td[data-label="Ticker"] { text-align: left; }
+        .manage-table th.col-date, .manage-table th.col-actions,
+        .manage-table td[data-label="Kaufdatum"], .manage-table td[data-label="Aktion"] { text-align: center; }
         .manage-table td input {
             width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px;
             font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
@@ -93,87 +112,45 @@
         .manage-table td .cell-actions { display: flex; gap: 0.25rem; justify-content: center; }
         .manage-table td .cell-actions button {
             border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.25rem 0.4rem;
-            font-size: 0.82rem; cursor: pointer; line-height: 1;
+            font-size: 0.82rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
         }
-        .manage-table td .cell-actions button.save { border-color: #198754; color: #198754; }
-        .manage-table td .cell-actions button.save:hover { background: #198754; color: #fff; }
-        .manage-table td .cell-actions button.del { border-color: #dc3545; color: #dc3545; }
-        .manage-table td .cell-actions button.del:hover { background: #dc3545; color: #fff; }
+        .manage-table td .cell-actions button.save { border-color: #198754; }
+        .manage-table td .cell-actions button.save:hover { background: #198754; }
+        .manage-table td .cell-actions button.save:hover .lucide { color: #fff; }
+        .manage-table td .cell-actions button.del { border-color: #dc3545; }
+        .manage-table td .cell-actions button.del:hover { background: #dc3545; }
+        .manage-table td .cell-actions button.del:hover .lucide { color: #fff; }
 
-        .manage-table .col-name { width: 34%; }
-        .manage-table .col-ticker { width: 26%; }
-        .col-date { width: 22%; }
-        .manage-table .col-actions { width: 18%; }
+        .new-entry-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.75rem; background: #ffffff; }
+        .new-entry-box .entry-hint { font-size: 0.78rem; color: #6c757d; margin: 0 0 0.3rem 0; font-weight: 600; }
 
-        /* Erfassungszeile: losgelöst, im Stil der info-box */
-        .new-entry-box {
-            border: 1px solid #adb5bd;
-            border-radius: 8px;
-            padding: 0.3rem 0.5rem;
-            margin-top: 0.75rem;
-            background: #ffffff;
-        }
-        .new-entry-box .entry-hint {
-            font-size: 0.78rem;
-            color: #6c757d;
-            margin: 0 0 0.3rem 0;
-            font-weight: 600;
-        }
-        .new-entry-grid {
-            display: grid;
-            grid-template-columns: 34% 26% 22% 18%;
-            gap: 0.3rem;
-            align-items: center;
-        }
-        .new-entry-grid .new-label {
-            display: none;
-            font-size: 0.72rem;
-            color: #6c757d;
-            font-weight: 600;
-            margin-bottom: 0.1rem;
-        }
-        .new-entry-grid input {
-            width: 100%;
-            min-width: 0;
-            padding: 0.3rem 0.35rem;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 0.88rem;
-            margin: 0;
-            height: auto;
-            line-height: 1.2;
-            vertical-align: middle;
-        }
+        /* Neuer Eintrag: Grid exakt wie Tabelle (34% / 26% / 22% / 18%) */
+        .new-entry-grid { display: grid; grid-template-columns: 34% 26% 22% 18%; gap: 0.3rem; align-items: center; }
+        .new-entry-grid .new-label { display: none; }
+        .new-entry-grid input { width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle; }
         .new-entry-grid input[type="text"] { text-align: left; }
+        /* Datumsfeld im neuen Eintrag: horizontale Zentrierung wie in der Tabelle */
         .new-entry-grid input[type="date"] {
-            display: inline-block;
-            margin: 0;
-            padding: 0.3rem 0.35rem;
-            text-align: center;
-            -webkit-appearance: none;
-            appearance: none;
-            background: #fff;
-            color: #212529;
-            vertical-align: middle;
+            display: inline-block; margin: 0; padding: 0.3rem 0.35rem;
+            text-align: center; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529; vertical-align: middle;
         }
         .new-entry-grid input[type="date"]::-webkit-date-and-time-value,
         .new-entry-grid input[type="date"]::-webkit-datetime-edit { text-align: center; }
         .new-entry-grid input[readonly] { background: #f1f3f5; color: #6c757d; }
         .new-entry-grid .new-actions { display: flex; gap: 0.25rem; justify-content: center; }
-        .new-entry-grid .new-actions button {
-            border: 1px solid #198754; color: #198754; background: #fff; border-radius: 4px;
-            padding: 0.25rem 0.5rem; font-size: 0.85rem; cursor: pointer; line-height: 1;
-        }
-        .new-entry-grid .new-actions button:hover { background: #198754; color: #fff; }
+        .new-entry-grid .new-actions button { border: 1px solid #198754; background: #fff; border-radius: 4px; padding: 0.25rem 0.5rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .new-entry-grid .new-actions button:hover { background: #198754; }
+        .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
         @media (max-width: 600px) {
-            body { margin: 0.75rem auto; padding: 0 0.6rem; font-size: 0.95rem; }
-            .card { padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
-            h1 { font-size: 1.25rem; }
-            .input-row { flex-direction: column; }
+            body { margin: 0.75rem auto; padding: 0 0.5rem; font-size: 0.95rem; }
+            .card { padding: 0.9rem; border-radius: 10px; margin-bottom: 1rem; }
+            h1 { font-size: 1.2rem; }
+            .input-row { flex-direction: column; gap: 0.4rem; }
             .input-row input[type="text"] { width: 100%; }
             .input-row select { width: 100%; }
-            .del-btn { width: 100%; height: 40px; }
+            .icon-btn { width: 100%; height: 40px; }
             input[type="date"] { width: 100%; }
             button.calc { width: 100%; padding: 0.8rem 1rem; }
             .result { padding: 0.5rem; }
@@ -182,23 +159,23 @@
             .result-label { font-size: 0.82rem; }
             .coverage-warning { font-size: 0.78rem; }
             .info-box { padding: 0.25rem 0.4rem; }
+            .chart-controls { flex-direction: column; }
+            .chart-controls button { width: 100%; justify-content: center; }
 
             .manage-table thead { display: none; }
             .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
             .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.4rem; margin-bottom: 0.5rem; background: #fff; }
             .manage-table td { border-bottom: none; padding: 0.25rem 0; }
             .manage-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-align: left; }
-            .manage-table td[data-label="Kaufdatum"]::before,
-            .manage-table td[data-label="Aktion"]::before { text-align: center; }
+            .manage-table td[data-label="Kaufdatum"]::before, .manage-table td[data-label="Aktion"]::before { text-align: center; }
             .manage-table td input[type="text"] { text-align: left; }
             .manage-table td input[type="date"] { text-align: center; }
             .manage-table td .cell-actions { justify-content: center; }
-            .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; font-size: 0.9rem; }
+            .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; }
 
             .new-entry-grid { grid-template-columns: 1fr; }
-            .new-entry-grid .new-label { display: block; text-align: left; }
-            .new-entry-grid .new-label.label-date,
-            .new-entry-grid .new-label.label-actions { text-align: center; }
+            .new-entry-grid .new-label { display: block; text-align: left; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; }
+            .new-entry-grid input[type="date"] { text-align: center; }
             .new-entry-grid .new-actions { justify-content: center; }
         }
     </style>
@@ -212,10 +189,12 @@
     <label for="symbolInput">Wertpapier (Ticker, ISIN oder GC=F für Gold)</label>
     <div class="input-row">
         <input type="text" id="symbolInput" placeholder="z.B. US0378331005 oder AAPL" value="GC=F">
-        <select id="historySelect" title="Letzte 20 Wertpapiere">
-            <option value="">– Verlauf –</option>
+        <select id="historySelect" title="Tickerauswahl">
+            <option value="">– Tickerauswahl –</option>
         </select>
-        <button type="button" id="deleteBtn" class="del-btn" title="Ausgewählten Verlaufseintrag löschen" disabled>✕</button>
+        <button type="button" id="deleteBtn" class="icon-btn danger" title="Ausgewählten Eintrag löschen" disabled>
+            <i data-lucide="trash-2"></i>
+        </button>
     </div>
 
     <label for="dateInput">Kaufdatum</label>
@@ -227,8 +206,8 @@
 <div id="resultBox" class="result"></div>
 
 <div class="card">
-    <h2>📋 Eigene Einträge</h2>
-    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt und ist nicht änderbar. Einträge stehen im Verlauf zur Verfügung und sind nach Name aufsteigend sortiert.</p>
+    <h2>📋 Ticker für Auswahlliste</h2>
+    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt und ist nicht änderbar. Alle Einträge können bearbeitet und gelöscht werden.</p>
 
     <table class="manage-table" id="manageTable">
         <thead>
@@ -242,7 +221,6 @@
         <tbody id="manageTableBody"></tbody>
     </table>
 
-    <!-- Losgelöste Erfassungszeile im Stil der info-box -->
     <div class="new-entry-box" id="newEntryBox">
         <div class="entry-hint">Neuen Eintrag erfassen</div>
         <div class="new-entry-grid">
@@ -255,13 +233,15 @@
                 <input type="text" id="newTicker" placeholder="z.B. AMZN">
             </div>
             <div>
-                <div class="new-label label-date">Kaufdatum</div>
+                <div class="new-label">Kaufdatum</div>
                 <input type="date" id="newDate">
             </div>
             <div>
-                <div class="new-label label-actions">Aktion</div>
+                <div class="new-label">Aktion</div>
                 <div class="new-actions">
-                    <button type="button" id="newSaveBtn" title="Neuen Eintrag sichern">＋</button>
+                    <button type="button" id="newSaveBtn" title="Neuen Eintrag sichern">
+                        <i data-lucide="plus"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -272,6 +252,8 @@
 
 <script>
 (function() {
+    if (window.lucide) lucide.createIcons();
+
     const symbolInput = document.getElementById('symbolInput');
     const dateInput = document.getElementById('dateInput');
     const calcBtn = document.getElementById('calcBtn');
@@ -285,276 +267,188 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v2';
-    const HISTORY_MAX = 20;
+    const HISTORY_KEY = 'drawdown_history_v4';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v4';
+    const HISTORY_MAX = 50;
 
-    const FIXED_ENTRIES = [
-        { symbol: 'GC=F', name: 'Gold Futures' },
-        { symbol: 'SSAC.SW', name: 'iShares MSCI ACWI UCITS ETF' },
-        { symbol: 'ZGLD.SW', name: 'Swisscanto Gold ETF' }
+    // Standard-Ticker mit Kaufdatum (inkl. EQNR.OL)
+    const DEFAULT_ENTRIES = [
+        { symbol: 'GC=F', name: 'Gold Futures', buyDate: '2017-01-01' },
+        { symbol: 'SSAC.SW', name: 'iShares MSCI ACWI UCITS ETF', buyDate: '2026-08-31' },
+        { symbol: 'ZGLD.SW', name: 'Swisscanto Gold ETF', buyDate: '2026-08-31' },
+        { symbol: 'AMZN', name: 'Amazon.com, Inc.', buyDate: '2026-08-03' },
+        { symbol: 'IBM', name: 'International Business Machines', buyDate: '2026-08-03' },
+        { symbol: '^RUI', name: 'Russell 1000 Index', buyDate: '2026-01-01' },
+        { symbol: '^RUT', name: 'Russell 2000 Index', buyDate: '2026-01-01' },
+        { symbol: '^RUA', name: 'Russell 3000 Index', buyDate: '2026-01-01' },
+        { symbol: 'SAP.DE', name: 'SAP SE', buyDate: '2026-07-02' },
+        { symbol: '^ATX', name: 'Austrian Traded Index', buyDate: '2026-01-01' },
+        { symbol: '^GDAXI', name: 'DAX', buyDate: '2026-01-01' },
+        { symbol: '^NDX', name: 'Nasdaq-100 Index', buyDate: '2026-01-01' },
+        { symbol: '^VIX', name: 'CBOE Volatility Index', buyDate: '2026-01-01' },
+        { symbol: 'EURCHF=X', name: 'EUR/CHF', buyDate: '2026-01-01' },
+        { symbol: 'EURUSD=X', name: 'EUR/USD', buyDate: '2026-01-01' },
+        { symbol: 'BZ=F', name: 'Brent Crude Oil Futures', buyDate: '2026-01-01' },
+        { symbol: 'EBS.VI', name: 'Erste Group Bank AG', buyDate: '2025-01-01' },
+        { symbol: 'EQNR.OL', name: 'Equinor ASA', buyDate: '2026-07-09' }
     ];
 
     let pendingDeleteSymbol = null;
-
-    function formatAmount(value) {
-        if (value === null || value === undefined || isNaN(value)) return '–';
-        return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function formatAmountWithCurrency(value, currency) {
-        const amount = formatAmount(value);
-        return currency ? `${amount} ${currency}` : amount;
-    }
-
-    function formatPercentVal(value) {
-        if (value === null || value === undefined || isNaN(value)) return '–';
-        return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
-    }
-
-    function formatPercentHtml(val) {
-        if (val === null || val === undefined || isNaN(val)) return '–';
-        const cls = val < 0 ? 'negative' : 'positive';
-        return `<span class="${cls}">${formatPercentVal(val)}</span>`;
-    }
-
-    function formatChangeHtml(absChange, pctChange, currency) {
-        if (absChange === null || absChange === undefined || isNaN(absChange)) return '–';
-        const cls = absChange < 0 ? 'negative' : 'positive';
-        const sign = absChange >= 0 ? '+' : '';
-        const absStr = sign + formatAmount(absChange);
-        const pctStr = pctChange !== null && pctChange !== undefined && !isNaN(pctChange)
-            ? ` (${sign}${formatPercentVal(pctChange)})`
-            : '';
-        return `<span class="${cls}">${absStr} ${currency}${pctStr}</span>`;
-    }
-
-    function formatDate(date) {
-        if (!date) return '–';
-        return date.toLocaleDateString('de-DE');
-    }
-
-    function escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/[&<>"]/g, function(m) {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            if (m === '"') return '&quot;';
-            return m;
-        });
-    }
 
     function getDefaultDate() {
         const now = new Date();
         return `${now.getFullYear()}-01-01`;
     }
 
-    dateInput.value = '';
+    // ---------- Formatierung ----------
+    function formatAmount(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatAmountWithCurrency(v, c) { const a = formatAmount(v); return c ? `${a} ${c}` : a; }
+    function formatPercentVal(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %'; }
+    function formatPercentHtml(v) { if (v == null || isNaN(v)) return '–'; const cls = v < 0 ? 'negative' : 'positive'; return `<span class="${cls}">${formatPercentVal(v)}</span>`; }
+    function formatChangeHtml(abs, pct, c) {
+        if (abs == null || isNaN(abs)) return '–';
+        const cls = abs < 0 ? 'negative' : 'positive';
+        const sign = abs >= 0 ? '+' : '';
+        const pctStr = pct != null && !isNaN(pct) ? ` (${sign}${formatPercentVal(pct)})` : '';
+        return `<span class="${cls}">${sign}${formatAmount(abs)} ${c}${pctStr}</span>`;
+    }
+    function formatDate(d) { if (!d) return '–'; return d.toLocaleDateString('de-DE'); }
+    function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
 
-    function validateDateInput(rawValue) {
-        const raw = (rawValue || '').trim();
-        if (raw === '') {
-            return { ok: true, value: getDefaultDate(), isDefault: true };
-        }
-        if (dateInput.validity && dateInput.validity.badInput) {
-            return { ok: false, message: 'Das eingegebene Kaufdatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben oder den Kalender verwenden.' };
-        }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-            return { ok: false, message: `Das eingegebene Kaufdatum "${raw}" hat kein gültiges Format. Bitte TT.MM.JJJJ verwenden (z. B. 01.01.2026).` };
-        }
-        const parts = raw.split('-');
-        const year = parseInt(parts[0], 10);
-        const month = parseInt(parts[1], 10);
-        const day = parseInt(parts[2], 10);
-        const testDate = new Date(Date.UTC(year, month - 1, day));
-        if (testDate.getUTCFullYear() !== year || testDate.getUTCMonth() !== month - 1 || testDate.getUTCDate() !== day) {
-            return { ok: false, message: `Das Datum ${day}.${month}.${year} existiert nicht. Bitte ein gültiges Kalenderdatum eingeben.` };
-        }
-        if (year < 1900) {
-            return { ok: false, message: `Das Jahr ${year} liegt zu weit in der Vergangenheit. Bitte ein Datum ab 1900 eingeben.` };
-        }
-        const today = new Date();
-        const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-        if (testDate.getTime() > todayUtc) {
-            return { ok: false, message: `Das Kaufdatum ${day}.${month}.${year} liegt in der Zukunft. Bitte ein Datum bis heute eingeben.` };
-        }
+    // ---------- Datum validieren ----------
+    function validateDateInput(raw) {
+        raw = (raw || '').trim();
+        if (raw === '') return { ok: true, value: getDefaultDate(), isDefault: true };
+        if (dateInput.validity && dateInput.validity.badInput) return { ok: false, message: 'Ungültiges Datum. Bitte TT.MM.JJJJ eingeben.' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { ok: false, message: `Format ungültig: "${raw}". Bitte TT.MM.JJJJ.` };
+        const [y, m, d] = raw.split('-').map(Number);
+        const test = new Date(Date.UTC(y, m-1, d));
+        if (test.getUTCFullYear() !== y || test.getUTCMonth() !== m-1 || test.getUTCDate() !== d) return { ok: false, message: `Datum ${d}.${m}.${y} existiert nicht.` };
+        if (y < 1900) return { ok: false, message: `Jahr ${y} zu weit zurück.` };
+        const now = new Date(); const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        if (test.getTime() > todayUtc) return { ok: false, message: 'Datum liegt in der Zukunft.' };
         return { ok: true, value: raw, isDefault: false };
     }
-
-    function validateDateString(rawValue) {
-        const raw = (rawValue || '').trim();
-        if (raw === '') {
-            return { ok: false, message: 'Bitte ein Kaufdatum eingeben.' };
-        }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-            return { ok: false, message: 'Kaufdatum im Format TT.MM.JJJJ erforderlich.' };
-        }
-        const parts = raw.split('-');
-        const year = parseInt(parts[0], 10);
-        const month = parseInt(parts[1], 10);
-        const day = parseInt(parts[2], 10);
-        const testDate = new Date(Date.UTC(year, month - 1, day));
-        if (testDate.getUTCFullYear() !== year || testDate.getUTCMonth() !== month - 1 || testDate.getUTCDate() !== day) {
-            return { ok: false, message: `Das Datum ${day}.${month}.${year} existiert nicht.` };
-        }
-        if (year < 1900) {
-            return { ok: false, message: `Das Jahr ${year} liegt zu weit in der Vergangenheit.` };
-        }
-        const today = new Date();
-        const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-        if (testDate.getTime() > todayUtc) {
-            return { ok: false, message: 'Das Kaufdatum liegt in der Zukunft.' };
-        }
+    function validateDateString(raw) {
+        raw = (raw || '').trim();
+        if (raw === '') return { ok: false, message: 'Bitte ein Kaufdatum eingeben.' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { ok: false, message: 'Format TT.MM.JJJJ erforderlich.' };
+        const [y, m, d] = raw.split('-').map(Number);
+        const test = new Date(Date.UTC(y, m-1, d));
+        if (test.getUTCFullYear() !== y || test.getUTCMonth() !== m-1 || test.getUTCDate() !== d) return { ok: false, message: `Datum ${d}.${m}.${y} existiert nicht.` };
+        if (y < 1900) return { ok: false, message: 'Jahr zu weit zurück.' };
+        const now = new Date(); const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        if (test.getTime() > todayUtc) return { ok: false, message: 'Datum liegt in der Zukunft.' };
         return { ok: true, value: raw };
     }
-
-    function showDateError(message) {
+    function showDateError(msg) {
         resultBox.style.display = 'block';
-        resultBox.innerHTML = `
-            <div class="error-box">
-                <div class="error-title">Ungültiges Kaufdatum</div>
-                <div>${escapeHtml(message)}</div>
-            </div>
-        `;
-        dateInput.classList.add('input-error');
-        dateInput.focus();
+        resultBox.innerHTML = `<div class="error-box"><div class="error-title">Ungültiges Kaufdatum</div><div>${escapeHtml(msg)}</div></div>`;
+        dateInput.classList.add('input-error'); dateInput.focus();
     }
-
-    function clearDateError() {
-        dateInput.classList.remove('input-error');
-    }
-
+    function clearDateError() { dateInput.classList.remove('input-error'); }
     dateInput.addEventListener('input', clearDateError);
 
+    // ---------- Verlauf ----------
     function loadHistory() {
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
             if (!raw) return [];
             const arr = JSON.parse(raw);
             if (!Array.isArray(arr)) return [];
-            return arr.map(e => ({
-                symbol: e.symbol || '',
-                name: e.name || e.symbol || '',
-                buyDate: (typeof e.buyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.buyDate)) ? e.buyDate : null
-            })).filter(e => e.symbol);
-        } catch (e) {
-            return [];
+            return arr.map(e => ({ symbol: e.symbol || '', name: e.name || e.symbol || '', buyDate: (typeof e.buyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.buyDate)) ? e.buyDate : null })).filter(e => e.symbol);
+        } catch (e) { return []; }
+    }
+    function saveHistory(arr) { localStorage.setItem(HISTORY_KEY, JSON.stringify(arr.slice(0, HISTORY_MAX))); }
+
+    function getDeletedDefaults() {
+        try { return JSON.parse(localStorage.getItem(DELETED_DEFAULTS_KEY) || '[]'); } catch(e) { return []; }
+    }
+    function addDeletedDefault(symbol) {
+        const deleted = getDeletedDefaults();
+        if (!deleted.includes(symbol.toUpperCase())) {
+            deleted.push(symbol.toUpperCase());
+            localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted));
         }
     }
-
-    function saveHistory(arr) {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(arr.slice(0, HISTORY_MAX)));
+    function removeDeletedDefault(symbol) {
+        const deleted = getDeletedDefaults().filter(s => s !== symbol.toUpperCase());
+        localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted));
     }
 
-    function getHistoryWithFixed() {
+    function getHistoryWithDefaultsFiltered() {
+        const deleted = getDeletedDefaults();
         const stored = loadHistory();
-        const fixedResolved = FIXED_ENTRIES.map(f => {
-            const match = stored.find(e => e.symbol.toUpperCase() === f.symbol.toUpperCase());
-            return {
-                symbol: f.symbol,
-                name: f.name,
-                buyDate: match && match.buyDate ? match.buyDate : null
-            };
+        const storedMap = {};
+        stored.forEach(e => { storedMap[e.symbol.toUpperCase()] = e; });
+        const defaults = DEFAULT_ENTRIES.filter(d => !deleted.includes(d.symbol.toUpperCase())).map(d => {
+            const match = storedMap[d.symbol.toUpperCase()];
+            return { symbol: d.symbol, name: d.name, buyDate: match && match.buyDate ? match.buyDate : d.buyDate, isDefault: true };
         });
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        const custom = stored.filter(e => !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
-        return fixedResolved.concat(custom).slice(0, HISTORY_MAX);
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        const custom = stored.filter(e => !defaultSymbols.includes(e.symbol.toUpperCase())).map(e => ({ ...e, isDefault: false }));
+        return defaults.concat(custom).slice(0, HISTORY_MAX);
+    }
+
+    // Sortierung nach Name (für Dropdown UND Tabelle identisch)
+    function normalizeName(name) { return String(name || '').replace(/^[\s\p{P}]+/u, '').trim(); }
+    function sortByName(rows) {
+        return rows.sort((a, b) => {
+            const an = normalizeName(a.name || a.symbol || '');
+            const bn = normalizeName(b.name || b.symbol || '');
+            return an.localeCompare(bn, 'de', { sensitivity: 'base', numeric: true });
+        });
     }
 
     function findEntry(symbol) {
         const up = symbol.toUpperCase();
-        return getHistoryWithFixed().find(e => e.symbol.toUpperCase() === up) || null;
+        return getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === up) || null;
     }
 
     function upsertHistoryEntry(symbol, name, buyDate) {
         if (!symbol) return;
-
         let stored = loadHistory();
         stored = stored.filter(e => e.symbol.toUpperCase() !== symbol.toUpperCase());
-        stored.push({
-            symbol: symbol,
-            name: name || symbol,
-            buyDate: buyDate || null
-        });
-
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        const fixedStored = stored.filter(e => fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
-        const customStored = stored.filter(e => !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
-        const maxCustom = HISTORY_MAX - FIXED_ENTRIES.length;
-        const trimmedCustom = customStored.length > maxCustom
-            ? customStored.slice(customStored.length - maxCustom)
-            : customStored;
-
-        saveHistory(fixedStored.concat(trimmedCustom));
+        stored.push({ symbol, name: name || symbol, buyDate: buyDate || null });
+        saveHistory(stored);
         renderHistory();
         renderManageTable();
     }
 
     function deleteHistoryEntry(symbol) {
         if (!symbol) return;
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
         const up = symbol.toUpperCase();
-        if (fixedSymbolsUpper.includes(up)) {
-            alert('Der Eintrag „' + symbol + '" ist ein fester Standardeintrag und kann nicht gelöscht werden.');
-            return;
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        if (defaultSymbols.includes(up)) {
+            addDeletedDefault(up);
         }
-
-        const stored = loadHistory();
-        const exists = stored.some(e => e.symbol.toUpperCase() === up);
-        if (!exists) {
-            alert('Der Eintrag „' + symbol + '" wurde im Verlauf nicht gefunden.');
-            renderHistory();
-            renderManageTable();
-            return;
-        }
-
-        const confirmed = confirm('Eintrag „' + symbol + '" dauerhaft aus dem Verlauf entfernen?');
-        if (!confirmed) return;
-
-        const filtered = stored.filter(e => e.symbol.toUpperCase() !== up);
-        saveHistory(filtered);
+        const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== up);
+        saveHistory(stored);
         pendingDeleteSymbol = null;
-        renderHistory();
-        renderManageTable();
+        renderHistory(); renderManageTable();
     }
 
     function updateDeleteButton() {
-        if (!pendingDeleteSymbol) {
-            deleteBtn.disabled = true;
-            deleteBtn.title = 'Zuerst einen Verlaufseintrag auswählen';
-            return;
-        }
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        if (fixedSymbolsUpper.includes(pendingDeleteSymbol.toUpperCase())) {
-            deleteBtn.disabled = true;
-            deleteBtn.title = 'Feste Standardeinträge können nicht gelöscht werden';
-        } else {
-            deleteBtn.disabled = false;
-            deleteBtn.title = 'Eintrag „' + pendingDeleteSymbol + '" löschen';
-        }
+        if (!pendingDeleteSymbol) { deleteBtn.disabled = true; deleteBtn.title = 'Zuerst einen Eintrag aus der Tickerauswahl wählen'; return; }
+        deleteBtn.disabled = false;
+        deleteBtn.title = 'Eintrag „' + pendingDeleteSymbol + '" löschen';
     }
 
     function renderHistory() {
-        const arr = getHistoryWithFixed();
+        // Punkt 3: gleiche Sortierung wie Tabelle unten
+        const arr = sortByName(getHistoryWithDefaultsFiltered());
         while (historySelect.options.length > 1) historySelect.remove(1);
         for (const entry of arr) {
             const opt = document.createElement('option');
             opt.value = entry.symbol;
             let label = entry.symbol;
             if (entry.name && entry.name !== entry.symbol) label += ` – ${entry.name}`;
-            if (entry.buyDate) {
-                const parts = entry.buyDate.split('-');
-                if (parts.length === 3) label += ` (${parts[2]}.${parts[1]}.${parts[0]})`;
-            }
+            if (entry.buyDate) { const p = entry.buyDate.split('-'); if (p.length === 3) label += ` (${p[2]}.${p[1]}.${p[0]})`; }
             opt.textContent = label;
             historySelect.appendChild(opt);
         }
         historySelect.disabled = arr.length === 0;
-
-        if (pendingDeleteSymbol) {
-            const stillExists = arr.some(e => e.symbol.toUpperCase() === pendingDeleteSymbol.toUpperCase());
-            if (!stillExists) pendingDeleteSymbol = null;
-        }
+        if (pendingDeleteSymbol) { const still = arr.some(e => e.symbol.toUpperCase() === pendingDeleteSymbol.toUpperCase()); if (!still) pendingDeleteSymbol = null; }
         updateDeleteButton();
     }
 
@@ -572,507 +466,374 @@
     });
 
     deleteBtn.addEventListener('click', function() {
-        if (!pendingDeleteSymbol) {
-            alert('Bitte zuerst einen Eintrag im Verlauf auswählen.');
-            return;
-        }
+        if (!pendingDeleteSymbol) { alert('Bitte zuerst einen Eintrag aus der Tickerauswahl wählen.'); return; }
         deleteHistoryEntry(pendingDeleteSymbol);
         updateDeleteButton();
     });
 
     renderHistory();
 
-    function normalizeNameForSort(name) {
-        return String(name || '')
-            .replace(/^[\s\p{P}]+/u, '')
-            .trim();
-    }
-
-    function getCustomEntriesSortedByName() {
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        const custom = loadHistory().filter(e => !fixedSymbolsUpper.includes(e.symbol.toUpperCase()));
-        return custom.sort((a, b) => {
-            const an = normalizeNameForSort(a.name || a.symbol || '');
-            const bn = normalizeNameForSort(b.name || b.symbol || '');
-            return an.localeCompare(bn, 'de', { sensitivity: 'base', numeric: true });
+    // ---------- Tabelle „Ticker für Auswahlliste" ----------
+    function getSortedRows() {
+        const deleted = getDeletedDefaults();
+        const stored = loadHistory();
+        const storedMap = {};
+        stored.forEach(e => { storedMap[e.symbol.toUpperCase()] = e; });
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        const rows = [];
+        DEFAULT_ENTRIES.forEach(d => {
+            if (deleted.includes(d.symbol.toUpperCase())) return;
+            const match = storedMap[d.symbol.toUpperCase()];
+            rows.push({ symbol: d.symbol, name: d.name, buyDate: match && match.buyDate ? match.buyDate : d.buyDate, isDefault: true });
         });
+        stored.forEach(e => {
+            if (defaultSymbols.includes(e.symbol.toUpperCase())) return;
+            rows.push({ ...e, isDefault: false });
+        });
+        return sortByName(rows);
     }
 
     function renderManageTable() {
         manageTableBody.innerHTML = '';
-
-        const rows = getCustomEntriesSortedByName();
-
+        const rows = getSortedRows();
         for (const entry of rows) {
             const tr = document.createElement('tr');
-            tr.dataset.mode = 'edit';
-            tr.dataset.symbol = entry.symbol;
-
-            const tdName = document.createElement('td');
-            tdName.dataset.label = 'Name';
-            const nameInput = document.createElement('input');
-            nameInput.type = 'text';
-            nameInput.value = entry.name || entry.symbol;
-            nameInput.readOnly = true;
+            const tdName = document.createElement('td'); tdName.dataset.label = 'Name';
+            const nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.value = entry.name || entry.symbol; nameInput.readOnly = true;
             tdName.appendChild(nameInput);
-
-            const tdTicker = document.createElement('td');
-            tdTicker.dataset.label = 'Ticker';
-            const tickerInput = document.createElement('input');
-            tickerInput.type = 'text';
-            tickerInput.value = entry.symbol;
+            const tdTicker = document.createElement('td'); tdTicker.dataset.label = 'Ticker';
+            const tickerInput = document.createElement('input'); tickerInput.type = 'text'; tickerInput.value = entry.symbol;
             tdTicker.appendChild(tickerInput);
-
-            const tdDate = document.createElement('td');
-            tdDate.dataset.label = 'Kaufdatum';
-            const dateInputEl = document.createElement('input');
-            dateInputEl.type = 'date';
-            dateInputEl.value = entry.buyDate || '';
+            const tdDate = document.createElement('td'); tdDate.dataset.label = 'Kaufdatum';
+            const dateInputEl = document.createElement('input'); dateInputEl.type = 'date'; dateInputEl.value = entry.buyDate || '';
             tdDate.appendChild(dateInputEl);
-
-            const tdActions = document.createElement('td');
-            tdActions.dataset.label = 'Aktion';
-            const actions = document.createElement('div');
-            actions.className = 'cell-actions';
-
-            const saveBtn = document.createElement('button');
-            saveBtn.type = 'button';
-            saveBtn.className = 'save';
-            saveBtn.textContent = '✔';
-            saveBtn.title = 'Änderungen speichern';
-            saveBtn.addEventListener('click', function() {
-                handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value);
-            });
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'del';
-            delBtn.textContent = '✕';
-            delBtn.title = 'Eintrag löschen';
-            delBtn.addEventListener('click', function() {
-                handleDeleteRow(entry.symbol);
-            });
-
+            const tdActions = document.createElement('td'); tdActions.dataset.label = 'Aktion';
+            const actions = document.createElement('div'); actions.className = 'cell-actions';
+            const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'save'; saveBtn.title = 'Speichern';
+            saveBtn.innerHTML = '<i data-lucide="check"></i>';
+            saveBtn.addEventListener('click', () => handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value));
             actions.appendChild(saveBtn);
+            const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'del'; delBtn.title = 'Löschen';
+            delBtn.innerHTML = '<i data-lucide="x"></i>';
+            delBtn.addEventListener('click', () => handleDeleteRow(entry.symbol));
             actions.appendChild(delBtn);
             tdActions.appendChild(actions);
-
-            tr.appendChild(tdName);
-            tr.appendChild(tdTicker);
-            tr.appendChild(tdDate);
-            tr.appendChild(tdActions);
+            tr.appendChild(tdName); tr.appendChild(tdTicker); tr.appendChild(tdDate); tr.appendChild(tdActions);
             manageTableBody.appendChild(tr);
         }
+        if (window.lucide) lucide.createIcons();
     }
 
-    function setManageStatus(text, isError) {
-        manageStatus.textContent = text || '';
-        manageStatus.style.color = isError ? '#dc3545' : '#198754';
-    }
+    function setManageStatus(text, isError) { manageStatus.textContent = text || ''; manageStatus.style.color = isError ? '#dc3545' : '#198754'; }
 
     async function resolveNameForTicker(rawTicker) {
         const input = (rawTicker || '').trim().toUpperCase();
         if (!input) throw new Error('Bitte einen Ticker eingeben.');
         const resolved = await lookupSymbol(input);
-        const finalSymbol = resolved.symbol || input;
-        const finalName = resolved.name || finalSymbol;
-        return { symbol: finalSymbol, name: finalName };
+        return { symbol: resolved.symbol || input, name: resolved.name || resolved.symbol || input };
     }
 
     async function handleAddRow(rawTicker, rawDate) {
         setManageStatus('', false);
         const ticker = (rawTicker || '').trim().toUpperCase();
-        const dateStr = (rawDate || '').trim();
-
-        if (!ticker) {
-            setManageStatus('Bitte einen Ticker eingeben.', true);
-            return;
-        }
-
-        const dateCheck = validateDateString(dateStr);
-        if (!dateCheck.ok) {
-            setManageStatus(dateCheck.message, true);
-            return;
-        }
-
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        const stored = loadHistory();
-        if (stored.some(e => e.symbol.toUpperCase() === ticker) || fixedSymbolsUpper.includes(ticker)) {
-            setManageStatus('Der Ticker „' + ticker + '" ist bereits im Verlauf vorhanden.', true);
-            return;
-        }
-
+        let dateStr = (rawDate || '').trim();
+        if (!ticker) { setManageStatus('Bitte einen Ticker eingeben.', true); return; }
+        if (!dateStr) dateStr = getDefaultDate();
+        const dc = validateDateString(dateStr);
+        if (!dc.ok) { setManageStatus(dc.message, true); return; }
+        const existing = getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === ticker);
+        if (existing) { setManageStatus('Der Ticker „' + ticker + '" ist bereits vorhanden.', true); return; }
         setManageStatus('Name wird ermittelt…', false);
         try {
             const resolved = await resolveNameForTicker(ticker);
             const up = resolved.symbol.toUpperCase();
-            if (loadHistory().some(e => e.symbol.toUpperCase() === up)) {
-                setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits im Verlauf vorhanden.', true);
-                return;
-            }
-
-            upsertHistoryEntry(resolved.symbol, resolved.name, dateCheck.value);
-            newTicker.value = '';
-            newDate.value = '';
+            if (getHistoryWithDefaultsFiltered().some(e => e.symbol.toUpperCase() === up)) { setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits vorhanden.', true); return; }
+            // Falls der Standard-Eintrag zuvor gelöscht wurde, wieder aktivieren
+            removeDeletedDefault(up);
+            upsertHistoryEntry(resolved.symbol, resolved.name, dc.value);
+            symbolInput.value = resolved.symbol; dateInput.value = dc.value;
+            newTicker.value = ''; newDate.value = getDefaultDate();
             setManageStatus('Eintrag „' + resolved.symbol + '“ gesichert.', false);
-        } catch (err) {
-            setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true);
-        }
+            calculate();
+        } catch (err) { setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true); }
     }
 
     async function handleSaveRow(originalSymbol, rawTicker, rawDate) {
         setManageStatus('', false);
         const ticker = (rawTicker || '').trim().toUpperCase();
-        const dateStr = (rawDate || '').trim();
-
-        if (!ticker) {
-            setManageStatus('Bitte einen Ticker eingeben.', true);
-            return;
-        }
-        const dateCheck = validateDateString(dateStr);
-        if (!dateCheck.ok) {
-            setManageStatus(dateCheck.message, true);
-            return;
-        }
-
-        const stored = loadHistory();
-        const fixedSymbolsUpper = FIXED_ENTRIES.map(e => e.symbol.toUpperCase());
-        const originalUpper = originalSymbol.toUpperCase();
-        const tickerUpper = ticker.toUpperCase();
-
-        const duplicate = stored.some(e =>
-            e.symbol.toUpperCase() === tickerUpper && e.symbol.toUpperCase() !== originalUpper
-        );
-        if (duplicate || (fixedSymbolsUpper.includes(tickerUpper) && tickerUpper !== originalUpper)) {
-            setManageStatus('Der Ticker „' + ticker + '" ist bereits im Verlauf vorhanden.', true);
-            return;
-        }
-
+        let dateStr = (rawDate || '').trim();
+        if (!dateStr) dateStr = getDefaultDate();
+        const dc = validateDateString(dateStr);
+        if (!dc.ok) { setManageStatus(dc.message, true); return; }
+        if (!ticker) { setManageStatus('Bitte einen Ticker eingeben.', true); return; }
+        const existing = getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === ticker && e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
+        if (existing) { setManageStatus('Der Ticker „' + ticker + '" ist bereits vorhanden.', true); return; }
         try {
             let newName;
-            if (tickerUpper === originalUpper) {
-                const existing = findEntry(originalSymbol);
-                newName = existing ? existing.name : originalSymbol;
+            if (ticker.toUpperCase() === originalSymbol.toUpperCase()) {
+                const e = findEntry(originalSymbol); newName = e ? e.name : originalSymbol;
             } else {
                 setManageStatus('Name wird ermittelt…', false);
                 const resolved = await resolveNameForTicker(ticker);
                 newName = resolved.name;
-                if (loadHistory().some(e =>
-                    e.symbol.toUpperCase() === resolved.symbol.toUpperCase() &&
-                    e.symbol.toUpperCase() !== originalUpper
-                )) {
-                    setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits im Verlauf vorhanden.', true);
-                    return;
-                }
-                const filtered = stored.filter(e => e.symbol.toUpperCase() !== originalUpper);
-                saveHistory(filtered);
             }
-
-            upsertHistoryEntry(ticker, newName, dateCheck.value);
+            if (ticker.toUpperCase() !== originalSymbol.toUpperCase()) {
+                const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
+                saveHistory(stored);
+            }
+            // Falls der neue Ticker ein gelöschter Standard-Eintrag war, wieder aktivieren
+            removeDeletedDefault(ticker.toUpperCase());
+            upsertHistoryEntry(ticker, newName, dc.value);
             setManageStatus('Eintrag „' + ticker + '“ aktualisiert.', false);
-        } catch (err) {
-            setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true);
-        }
+        } catch (err) { setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true); }
     }
 
     function handleDeleteRow(symbol) {
         setManageStatus('', false);
-        const up = symbol.toUpperCase();
-        const stored = loadHistory();
-        if (!stored.some(e => e.symbol.toUpperCase() === up)) {
-            setManageStatus('Eintrag nicht gefunden.', true);
-            renderManageTable();
-            return;
-        }
-        const confirmed = confirm('Eintrag „' + symbol + '“ dauerhaft löschen?');
-        if (!confirmed) return;
-
-        const filtered = stored.filter(e => e.symbol.toUpperCase() !== up);
-        saveHistory(filtered);
-        pendingDeleteSymbol = null;
-        renderHistory();
-        renderManageTable();
+        if (!confirm('Eintrag „' + symbol + '“ dauerhaft löschen?')) return;
+        deleteHistoryEntry(symbol);
         setManageStatus('Eintrag „' + symbol + '“ gelöscht.', false);
     }
 
-    newSaveBtn.addEventListener('click', function() {
-        handleAddRow(newTicker.value, newDate.value);
-    });
-    newTicker.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); }
-    });
-    newDate.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); }
-    });
+    // Punkt 5: Standard-Kaufdatum in allen Feldern vorbelegen
+    dateInput.value = getDefaultDate();
+    newDate.value = getDefaultDate();
+
+    // Punkt 2: Klick in ein Datumsfeld öffnet den Kalender (nativ)
+    // Kein showPicker()-Aufruf nötig, da ein Klick auf input[type=date] den nativen Picker öffnet.
+    // Auf iOS öffnet ein Tipp auf das Feld den nativen Datums-Picker.
+
+    newSaveBtn.addEventListener('click', () => handleAddRow(newTicker.value, newDate.value));
+    newTicker.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); } });
+    newDate.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); } });
 
     renderManageTable();
+    if (window.lucide) lucide.createIcons();
 
+    // ---------- Yahoo API ----------
     const PROXY = 'https://proxy.cors.dev/';
 
-    function looksLikeIsin(str) {
-        return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(str.toUpperCase());
-    }
+    function looksLikeIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(s.toUpperCase()); }
 
     async function lookupSymbol(query) {
-        const searchUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=1&newsCount=0`;
-        const url = PROXY + searchUrl;
-        const resp = await fetch(url, { credentials: 'omit' });
+        const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=1&newsCount=0`;
+        const resp = await fetch(PROXY + url, { credentials: 'omit' });
         if (!resp.ok) throw new Error(`Yahoo-Suche fehlgeschlagen: HTTP ${resp.status}`);
         const json = await resp.json();
-        if (!json.quotes || json.quotes.length === 0) throw new Error(`Kein Yahoo-Treffer für "${query}" gefunden.`);
+        if (!json.quotes || json.quotes.length === 0) throw new Error(`Kein Yahoo-Treffer für "${query}".`);
         const q = json.quotes[0];
-        if (!q.symbol) throw new Error(`Yahoo-Suche lieferte kein Symbol für "${query}".`);
+        if (!q.symbol) throw new Error(`Kein Symbol für "${query}".`);
         return { symbol: q.symbol, name: q.longname || q.shortname || q.symbol, exchDisp: q.exchDisp || null };
     }
 
-    async function fetchYahooChart(symbol, range) {
-        const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`;
-        const url = PROXY + target;
-        const resp = await fetch(url, { credentials: 'omit' });
-        if (!resp.ok) {
-            const reason = resp.headers.get('X-Cors-Error') || `HTTP ${resp.status}`;
-            throw new Error(`Proxy-Fehler: ${reason}`);
-        }
+    async function fetchYahooChart(symbol, range, interval) {
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval || '1d'}&range=${range}`;
+        const resp = await fetch(PROXY + url, { credentials: 'omit' });
+        if (!resp.ok) throw new Error(`Proxy-Fehler: HTTP ${resp.status}`);
         const json = await resp.json();
-        if (!json.chart || !json.chart.result || json.chart.result.length === 0) {
-            throw new Error('Keine Daten für dieses Symbol gefunden.');
-        }
+        if (!json.chart || !json.chart.result || json.chart.result.length === 0) throw new Error('Keine Daten für dieses Symbol.');
         return json.chart.result[0];
     }
 
     async function fetchAthHistory(symbol) {
-        let data = await fetchYahooChart(symbol, '10y');
-        let timestamps = data.timestamp || [];
-        let closes = (data.indicators.quote[0] || {}).close || [];
-        let validCount = timestamps.filter((t, i) => closes[i] != null && closes[i] > 0).length;
-        if (validCount < 20) {
-            data = await fetchYahooChart(symbol, '5y');
-            timestamps = data.timestamp || [];
-            closes = (data.indicators.quote[0] || {}).close || [];
+        let data = await fetchYahooChart(symbol, '10y', '1d');
+        let timestamps = data.timestamp || [], closes = (data.indicators.quote[0] || {}).close || [];
+        if (timestamps.filter((t, i) => closes[i] != null && closes[i] > 0).length < 20) {
+            data = await fetchYahooChart(symbol, '5y', '1d');
+            timestamps = data.timestamp || []; closes = (data.indicators.quote[0] || {}).close || [];
         }
         const points = [];
-        for (let i = 0; i < timestamps.length; i++) {
-            if (closes[i] != null && closes[i] > 0) points.push({ ts: timestamps[i], close: closes[i] });
-        }
+        for (let i = 0; i < timestamps.length; i++) if (closes[i] != null && closes[i] > 0) points.push({ ts: timestamps[i], close: closes[i] });
         let ath = 0, athDate = null;
-        for (const p of points) {
-            if (p.close > ath) { ath = p.close; athDate = new Date(p.ts * 1000); }
+        for (const p of points) if (p.close > ath) { ath = p.close; athDate = new Date(p.ts * 1000); }
+        return { ath, athDate, pointCount: points.length, earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null, latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null, points };
+    }
+
+    async function fetchWeeklyHistory(symbol) {
+        try {
+            const data = await fetchYahooChart(symbol, '10y', '1wk');
+            const ts = data.timestamp || [], cl = (data.indicators.quote[0] || {}).close || [];
+            const pts = [];
+            for (let i = 0; i < ts.length; i++) if (cl[i] != null && cl[i] > 0) pts.push({ ts: ts[i], close: cl[i] });
+            return pts;
+        } catch (e) { return []; }
+    }
+
+    function calcSMA(points, period) {
+        if (!points || points.length < period) return [];
+        const res = [];
+        for (let i = period - 1; i < points.length; i++) {
+            let sum = 0; for (let j = i - period + 1; j <= i; j++) sum += points[j].close;
+            res.push({ ts: points[i].ts, value: sum / period });
         }
-        return {
-            ath, athDate, pointCount: points.length,
-            earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null,
-            latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null,
-            points
-        };
+        return res;
     }
 
-    function calcDrawdown(current, reference) {
-        if (!reference || reference <= 0) return null;
-        return ((current - reference) / reference) * 100;
-    }
+    function calcDrawdown(current, ref) { if (!ref || ref <= 0) return null; return ((current - ref) / ref) * 100; }
 
-    function drawChart(canvas, points, markTs, chartStartTs) {
+    let chartState = { show200Day: true, show200Week: false, athDateTs: null, buyDateTs: null, dailyPoints: [], weeklyPoints: [], sma200Day: [], sma200Week: [], chartStartTs: null };
+
+    // ---------- Chart zeichnen ----------
+    function drawChart(canvas, points, options) {
         const ctx = canvas.getContext('2d');
         if (!ctx || !points || points.length < 2) return;
-
-        const startTs = chartStartTs != null ? chartStartTs : points[0].ts;
+        const opts = options || {};
+        const startTs = opts.chartStartTs != null ? opts.chartStartTs : points[0].ts;
         const filtered = points.filter(p => p.ts >= startTs);
         const data = filtered.length >= 2 ? filtered : points;
 
         const cssWidth = canvas.clientWidth || 600;
-        const cssHeight = 220;
+        const cssHeight = 240;
         const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.round(cssWidth * dpr);
-        canvas.height = Math.round(cssHeight * dpr);
+        canvas.width = Math.round(cssWidth * dpr); canvas.height = Math.round(cssHeight * dpr);
         canvas.style.height = cssHeight + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const W = cssWidth, H = cssHeight;
-
         let min = Infinity, max = -Infinity;
-        for (const p of data) {
-            if (p.close < min) min = p.close;
-            if (p.close > max) max = p.close;
-        }
+        for (const p of data) { if (p.close < min) min = p.close; if (p.close > max) max = p.close; }
+        const allLines = [].concat(opts.sma200Day || []).concat(opts.sma200Week || []);
+        for (const p of allLines) { if (p.value < min) min = p.value; if (p.value > max) max = p.value; }
         if (min === max) { min -= 1; max += 1; }
         const span = max - min;
 
         ctx.font = '10px system-ui, sans-serif';
         const priceLabels = [];
-        for (let i = 0; i <= 4; i++) {
-            const price = max - (span / 4) * i;
-            priceLabels.push(formatAmount(price));
-        }
-        let maxLabelWidth = 0;
-        for (const label of priceLabels) {
-            const w = ctx.measureText(label).width;
-            if (w > maxLabelWidth) maxLabelWidth = w;
-        }
-        const padL = Math.ceil(maxLabelWidth) + 8;
-        const padR = 8, padT = 12;
-        const yearRowH = 14;
-        const dateRowH = 14;
+        for (let i = 0; i <= 4; i++) priceLabels.push(formatAmount(max - (span / 4) * i));
+        let maxW = 0; for (const l of priceLabels) maxW = Math.max(maxW, ctx.measureText(l).width);
+        const padL = Math.ceil(maxW) + 8, padR = 8, padT = 12, yearRowH = 14, dateRowH = 14;
         const padB = yearRowH + dateRowH + 4;
-        const plotW = W - padL - padR;
-        const plotH = H - padT - padB;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
 
         ctx.clearRect(0, 0, W, H);
-
-        const t0 = data[0].ts;
-        const t1 = data[data.length - 1].ts;
-        const tSpan = t1 - t0 || 1;
-
+        const t0 = data[0].ts, t1 = data[data.length - 1].ts, tSpan = t1 - t0 || 1;
         function xOf(ts) { return padL + ((ts - t0) / tSpan) * plotW; }
-        function yOf(price) { return padT + (1 - (price - min) / span) * plotH; }
+        function yOf(p) { return padT + (1 - (p - min) / span) * plotH; }
 
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
 
-        ctx.strokeStyle = '#f0f0f0';
-        ctx.lineWidth = 1;
-        ctx.fillStyle = '#6c757d';
-        ctx.font = '10px system-ui, sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.textAlign = 'right';
+        ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#6c757d'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
         for (let i = 0; i <= 4; i++) {
             const y = padT + (plotH / 4) * i;
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(W - padR, y);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
             ctx.fillText(priceLabels[i], padL - 4, y);
         }
 
-        const startYear = new Date(t0 * 1000).getFullYear();
-        const endYear = new Date(t1 * 1000).getFullYear();
-        const yearPositions = [];
-        for (let y = startYear + 1; y <= endYear; y++) {
-            const jan1 = Date.UTC(y, 0, 1) / 1000;
-            if (jan1 < t0 || jan1 > t1) continue;
-            yearPositions.push({ year: y, x: xOf(jan1) });
-        }
-        const yearLabelWidth = ctx.measureText('2026').width;
-        const minGap = yearLabelWidth + 8;
-        const shownYears = [];
-        let lastX = -Infinity;
-        for (const yp of yearPositions) {
-            if (yp.x - lastX >= minGap) {
-                shownYears.push(yp);
-                lastX = yp.x;
-            }
-        }
-
+        const sy = new Date(t0 * 1000).getFullYear(), ey = new Date(t1 * 1000).getFullYear();
+        const yp = [];
+        for (let y = sy + 1; y <= ey; y++) { const j = Date.UTC(y, 0, 1) / 1000; if (j < t0 || j > t1) continue; yp.push({ year: y, x: xOf(j) }); }
         ctx.strokeStyle = '#e0e0e0';
-        for (const yp of yearPositions) {
-            ctx.beginPath();
-            ctx.moveTo(yp.x, padT);
-            ctx.lineTo(yp.x, padT + plotH);
+        for (const p of yp) { ctx.beginPath(); ctx.moveTo(p.x, padT); ctx.lineTo(p.x, padT + plotH); ctx.stroke(); }
+        ctx.fillStyle = '#6c757d'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        const yearY = padT + plotH + 3;
+        for (const p of yp) ctx.fillText(String(p.year), p.x, yearY);
+
+        if (opts.buyDateTs != null && opts.buyDateTs >= t0 && opts.buyDateTs <= t1) {
+            const x = xOf(opts.buyDateTs);
+            ctx.strokeStyle = '#dc3545'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (opts.athDateTs != null && opts.athDateTs >= t0 && opts.athDateTs <= t1) {
+            const x = xOf(opts.athDateTs);
+            ctx.strokeStyle = '#198754'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        if (opts.show200Day && opts.sma200Day && opts.sma200Day.length > 1) {
+            ctx.strokeStyle = '#ffc107'; ctx.lineWidth = 1.5; ctx.beginPath(); let first = true;
+            for (const p of opts.sma200Day) { if (p.ts < t0 || p.ts > t1) continue; const x = xOf(p.ts), y = yOf(p.value); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }
+            ctx.stroke();
+        }
+        if (opts.show200Week && opts.sma200Week && opts.sma200Week.length > 1) {
+            ctx.strokeStyle = '#fd7e14'; ctx.lineWidth = 1.5; ctx.beginPath(); let first = true;
+            for (const p of opts.sma200Week) { if (p.ts < t0 || p.ts > t1) continue; const x = xOf(p.ts), y = yOf(p.value); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }
             ctx.stroke();
         }
 
-        ctx.fillStyle = '#6c757d';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        const yearRowY = padT + plotH + 3;
-        for (const yp of shownYears) {
-            ctx.fillText(String(yp.year), yp.x, yearRowY);
-        }
-
-        ctx.strokeStyle = '#0d6efd';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i < data.length; i++) {
-            const x = xOf(data[i].ts);
-            const y = yOf(data[i].close);
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        }
+        ctx.strokeStyle = '#0d6efd'; ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let i = 0; i < data.length; i++) { const x = xOf(data[i].ts), y = yOf(data[i].close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
         ctx.stroke();
+        ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH); ctx.lineTo(xOf(data[0].ts), padT + plotH); ctx.closePath();
+        ctx.fillStyle = 'rgba(13, 110, 253, 0.06)'; ctx.fill();
 
-        ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH);
-        ctx.lineTo(xOf(data[0].ts), padT + plotH);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(13, 110, 253, 0.08)';
-        ctx.fill();
+        ctx.fillStyle = '#6c757d'; ctx.textBaseline = 'top';
+        const dateY = yearY + yearRowH;
+        ctx.textAlign = 'left'; ctx.fillText(formatDate(new Date(t0 * 1000)), padL, dateY);
+        ctx.textAlign = 'right'; ctx.fillText(formatDate(new Date(t1 * 1000)), W - padR, dateY);
 
-        if (markTs != null && markTs >= t0 && markTs <= t1) {
-            const xm = xOf(markTs);
-            ctx.strokeStyle = '#dc3545';
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(xm, padT);
-            ctx.lineTo(xm, padT + plotH);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
-
-        ctx.fillStyle = '#6c757d';
-        ctx.textBaseline = 'top';
-        const dateRowY = yearRowY + yearRowH;
-        ctx.textAlign = 'left';
-        ctx.fillText(formatDate(new Date(t0 * 1000)), padL, dateRowY);
-        ctx.textAlign = 'right';
-        ctx.fillText(formatDate(new Date(t1 * 1000)), W - padR, dateRowY);
+        canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf };
     }
 
+    // Punkt 6: Hover-Tooltip mind. 40px oberhalb des Tages
+    function handleChartHover(canvas, e) {
+        const cd = canvas._chartData;
+        if (!cd) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        if (mx < cd.padL || mx > cd.W - cd.padR || my < cd.padT || my > cd.padT + cd.plotH) {
+            if (canvas._tooltip) { canvas._tooltip.remove(); canvas._tooltip = null; }
+            return;
+        }
+        const ratio = (mx - cd.padL) / cd.plotW;
+        const targetTs = cd.t0 + ratio * cd.tSpan;
+        let nearest = cd.data[0];
+        for (const p of cd.data) { if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p; }
+        const x = cd.padL + ((nearest.ts - cd.t0) / cd.tSpan) * cd.plotW;
+        const y = cd.yOf(nearest.close);
+
+        if (!canvas._tooltip) {
+            const div = document.createElement('div');
+            div.style.cssText = 'position:absolute;background:rgba(0,0,0,0.85);color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none;white-space:nowrap;z-index:10;transform:translate(-50%,-100%);';
+            canvas.parentElement.appendChild(div);
+            canvas._tooltip = div;
+        }
+        const relX = (x / cd.W) * 100;
+        // y ist die Pixelposition des Kurses; 40px oberhalb in Prozent umrechnen
+        const tooltipYPx = Math.max(cd.padT, y - 40);
+        const relY = (tooltipYPx / cd.H) * 100;
+        canvas._tooltip.style.left = relX + '%';
+        canvas._tooltip.style.top = relY + '%';
+        canvas._tooltip.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
+    }
+
+    // ---------- Hauptberechnung ----------
     async function calculate() {
         const input = symbolInput.value.trim().toUpperCase();
         if (!input) { alert('Bitte einen Ticker oder eine ISIN eingeben.'); return; }
-
-        const dateCheck = validateDateInput(dateInput.value);
-        if (!dateCheck.ok) {
-            showDateError(dateCheck.message);
-            return;
-        }
+        const dc = validateDateInput(dateInput.value);
+        if (!dc.ok) { showDateError(dc.message); return; }
         clearDateError();
+        const targetDate = dc.value;
+        if (dc.isDefault) dateInput.value = targetDate;
 
-        const targetDate = dateCheck.value;
-        if (dateCheck.isDefault) {
-            dateInput.value = targetDate;
-        }
-
-        calcBtn.disabled = true;
-        calcBtn.textContent = 'Lade...';
-        resultBox.style.display = 'none';
+        calcBtn.disabled = true; calcBtn.textContent = 'Lade...'; resultBox.style.display = 'none';
 
         try {
-            let symbol = input;
-            let name = null;
-            let exchangeHint = null;
-            let resolvedFromIsin = false;
-
+            let symbol = input, name = null, exchangeHint = null, resolvedFromIsin = false;
             if (looksLikeIsin(input)) {
-                const resolved = await lookupSymbol(input);
-                symbol = resolved.symbol; name = resolved.name;
-                exchangeHint = resolved.exchDisp; resolvedFromIsin = true;
+                const r = await lookupSymbol(input); symbol = r.symbol; name = r.name; exchangeHint = r.exchDisp; resolvedFromIsin = true;
             } else {
-                try {
-                    const resolved = await lookupSymbol(input);
-                    if (resolved.symbol.toUpperCase() === input) {
-                        name = resolved.name; exchangeHint = resolved.exchDisp;
-                    }
-                } catch (e) { /* Name nicht ermittelbar – kein Abbruch */ }
+                try { const r = await lookupSymbol(input); if (r.symbol.toUpperCase() === input) { name = r.name; exchangeHint = r.exchDisp; } } catch(e) {}
             }
 
-            const currentData = await fetchYahooChart(symbol, '1d');
+            const currentData = await fetchYahooChart(symbol, '1d', '1d');
             const meta = currentData.meta;
             const currentPrice = meta.regularMarketPrice;
             const currency = meta.currency || '';
-            const prevClose = meta.chartPreviousClose != null ? meta.chartPreviousClose
-                             : (meta.previousClose != null ? meta.previousClose : null);
+            const prevClose = meta.chartPreviousClose != null ? meta.chartPreviousClose : (meta.previousClose != null ? meta.previousClose : null);
+            const fiftyTwoLow = meta.fiftyTwoWeekLow;
+            const fiftyTwoHigh = meta.fiftyTwoWeekHigh;
+            const quoteType = meta.quoteType || meta.instrumentType || '–';
             if (!name) name = meta.longName || meta.shortName || symbol;
 
             const exchCode = meta.exchangeName || meta.exchange || exchangeHint || '–';
             const exchFull = meta.fullExchangeName || null;
-            const exchangeDisplay = (exchFull && exchFull !== exchCode)
-                ? `${exchCode} (${exchFull})` : exchCode;
+            const exchangeDisplay = (exchFull && exchFull !== exchCode) ? `${exchCode} (${exchFull})` : exchCode;
 
             let changeAbs = null, changePct = null;
-            if (prevClose != null && prevClose > 0 && currentPrice != null) {
-                changeAbs = currentPrice - prevClose;
-                changePct = (changeAbs / prevClose) * 100;
-            }
+            if (prevClose != null && prevClose > 0 && currentPrice != null) { changeAbs = currentPrice - prevClose; changePct = (changeAbs / prevClose) * 100; }
 
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
@@ -1081,12 +842,7 @@
             if (targetDate) {
                 const targetTs = new Date(targetDate + 'T23:59:59Z').getTime() / 1000;
                 for (let i = athInfo.points.length - 1; i >= 0; i--) {
-                    if (athInfo.points[i].ts <= targetTs) {
-                        priceAtDate = athInfo.points[i].close;
-                        actualDateFound = new Date(athInfo.points[i].ts * 1000);
-                        targetTsForChart = athInfo.points[i].ts;
-                        break;
-                    }
+                    if (athInfo.points[i].ts <= targetTs) { priceAtDate = athInfo.points[i].close; actualDateFound = new Date(athInfo.points[i].ts * 1000); targetTsForChart = athInfo.points[i].ts; break; }
                 }
             }
 
@@ -1094,114 +850,135 @@
             const ddDate = priceAtDate !== null ? calcDrawdown(currentPrice, priceAtDate) : null;
 
             const currentYear = new Date().getFullYear();
-            const defaultStartTs = Date.UTC(currentYear - 4, 0, 1) / 1000;
-            let chartStartTs = defaultStartTs;
-
+            let chartStartTs = Date.UTC(currentYear - 4, 0, 1) / 1000;
             const athTs = athInfo.athDate ? Math.floor(athInfo.athDate.getTime() / 1000) : null;
-            if (athTs != null) {
-                const athYearStartTs = Date.UTC(new Date(athTs * 1000).getFullYear(), 0, 1) / 1000;
-                if (athYearStartTs < chartStartTs) chartStartTs = athYearStartTs;
-            }
+            if (athTs != null) { const a = Date.UTC(new Date(athTs * 1000).getFullYear(), 0, 1) / 1000; if (a < chartStartTs) chartStartTs = a; }
+            if (targetDate) { const b = Date.UTC(new Date(targetDate + 'T00:00:00Z').getFullYear(), 0, 1) / 1000; if (b < chartStartTs) chartStartTs = b; }
+            if (athInfo.points.length > 0 && chartStartTs < athInfo.points[0].ts) chartStartTs = athInfo.points[0].ts;
 
-            if (targetDate) {
-                const buyTs = new Date(targetDate + 'T00:00:00Z').getTime() / 1000;
-                const buyYearStartTs = Date.UTC(new Date(buyTs * 1000).getFullYear(), 0, 1) / 1000;
-                if (buyYearStartTs < chartStartTs) chartStartTs = buyYearStartTs;
-            }
+            const sma200Day = calcSMA(athInfo.points, 200);
+            const weeklyPoints = await fetchWeeklyHistory(symbol);
+            const sma200Week = calcSMA(weeklyPoints, 200);
 
-            if (athInfo.points.length > 0 && chartStartTs < athInfo.points[0].ts) {
-                chartStartTs = athInfo.points[0].ts;
-            }
+            chartState.athDateTs = athTs; chartState.buyDateTs = targetTsForChart;
+            chartState.dailyPoints = athInfo.points; chartState.weeklyPoints = weeklyPoints;
+            chartState.sma200Day = sma200Day; chartState.sma200Week = sma200Week;
+            chartState.chartStartTs = chartStartTs;
 
             upsertHistoryEntry(symbol, name, targetDate);
 
             resultBox.style.display = 'block';
             let html = '';
+            if (resolvedFromIsin) html += `<div class="isin-resolved">ISIN <strong>${input}</strong> wurde aufgelöst zu Ticker <strong>${symbol}</strong></div>`;
 
-            if (resolvedFromIsin) {
-                html += `<div class="isin-resolved">ISIN <strong>${input}</strong> wurde aufgelöst zu Ticker <strong>${symbol}</strong></div>`;
-            }
+            const athLabel = athInfo.athDate ? `Allzeithoch (ATH, 10J) vom ${formatDate(athInfo.athDate)}:` : 'Allzeithoch (ATH, 10J):';
 
-            const athLabel = athInfo.athDate
-                ? `Allzeithoch (ATH, 10J) vom ${formatDate(athInfo.athDate)}:`
-                : 'Allzeithoch (ATH, 10J):';
+            let rangeHtml = '';
+            if (fiftyTwoLow != null && fiftyTwoHigh != null && fiftyTwoHigh > fiftyTwoLow && currentPrice != null) {
+                let pos = (currentPrice - fiftyTwoLow) / (fiftyTwoHigh - fiftyTwoLow);
+                pos = Math.max(0, Math.min(1, pos));
+                rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value" style="display:flex;align-items:center;gap:0.3rem;justify-content:flex-end;"><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoLow)}</span><span class="week-range-bar"><span class="week-range-marker" style="left:${(pos*100).toFixed(1)}%;"></span></span><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoHigh)}</span></span></div>`;
+            } else { rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value">–</span></div>`; }
 
-            html += `
-                <div class="info-box">
-                    <div class="result-item"><span class="result-label">Ticker:</span><span class="result-value">${escapeHtml(symbol)}</span></div>
-                    <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
-                    <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
-                </div>
-            `;
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">Ticker / Art:</span><span class="result-value">${escapeHtml(symbol)} / ${escapeHtml(quoteType)}</span></div>
+                <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
+                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
+                ${rangeHtml}
+            </div>`;
 
-            html += `
-                <div class="info-box">
-                    <div class="result-item"><span class="result-label">Vortageskurs:</span><span class="result-value">${prevClose != null ? formatAmountWithCurrency(prevClose, currency) : '–'}</span></div>
-                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
-                    <div class="result-item"><span class="result-label">Veränderung:</span><span class="result-value">${formatChangeHtml(changeAbs, changePct, currency)}</span></div>
-                </div>
-            `;
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">Vortageskurs:</span><span class="result-value">${prevClose != null ? formatAmountWithCurrency(prevClose, currency) : '–'}</span></div>
+                <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Veränderung:</span><span class="result-value">${formatChangeHtml(changeAbs, changePct, currency)}</span></div>
+            </div>`;
 
             if (targetDate && priceAtDate !== null) {
                 const formattedDate = actualDateFound ? formatDate(actualDateFound) : targetDate;
-                html += `
-                    <div class="info-box">
-                        <div class="result-item">
-                            <span class="result-label">Kaufkurs am ${formattedDate}:</span>
-                            <span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="result-label">Aktueller Kurs:</span>
-                            <span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="result-label">Veränderung seit ${formattedDate}:</span>
-                            <span class="result-value">${formatPercentHtml(ddDate)}</span>
-                        </div>
-                        <div class="chart-wrap">
-                            <canvas id="chartKauf" width="600" height="220"></canvas>
-                            <div class="chart-caption">Tageskurs · rote Linie = Kaufdatum · Jahreswechsel markiert</div>
+                html += `<div class="info-box">
+                    <div class="result-item"><span class="result-label">Kaufkurs am ${formattedDate}:</span><span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Veränderung seit ${formattedDate}:</span><span class="result-value">${formatPercentHtml(ddDate)}</span></div>
+                    <div class="chart-controls">
+                        <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
+                        <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="chartKauf" width="600" height="240"></canvas>
+                        <div class="chart-legend" id="chartLegend">
+                            <span class="legend-item"><span class="swatch swatch-green"></span> grün = ATH-Datum</span>
+                            <span class="legend-item"><span class="swatch swatch-red"></span> rot = Kaufdatum</span>
+                            <span class="legend-item" id="legend200Day" style="${chartState.show200Day ? '' : 'display:none;'}"><span class="swatch swatch-yellow"></span> gelbe Linie = Durchschnitt 200 Tage</span>
+                            <span class="legend-item" id="legend200Week" style="${chartState.show200Week ? '' : 'display:none;'}"><span class="swatch swatch-orange"></span> orange Linie = Durchschnitt 200 Wochen (Charlie Munger: Kurzer Abstand = gute Einstiegschance für Burggraben AGs.)</span>
                         </div>
                     </div>
-                `;
+                </div>`;
             } else if (targetDate) {
                 html += `<div class="info-box"><div class="result-item error">Für das gewählte Datum liegen keine Kursdaten vor.</div></div>`;
             }
 
             const earliestStr = athInfo.earliest ? formatDate(athInfo.earliest) : '?';
-            html += `
-                <div class="info-box">
-                    <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
-                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
-                    <div class="result-item"><span class="result-label">Veränderung vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
-                    <div class="coverage-warning">ATH-Berechnungsbasis: ${athInfo.pointCount} Tagesdaten, Zeitraum ${earliestStr} bis ${formatDate(athInfo.latest)}.</div>
-                </div>
-            `;
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">${athLabel}</span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Veränderung vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
+                <div class="coverage-warning">ATH-Berechnungsbasis: ${athInfo.pointCount} Tagesdaten, Zeitraum ${earliestStr} bis ${formatDate(athInfo.latest)}.</div>
+            </div>`;
 
             resultBox.innerHTML = html;
+            if (window.lucide) lucide.createIcons();
 
             const chartKauf = document.getElementById('chartKauf');
-            if (chartKauf) drawChart(chartKauf, athInfo.points, targetTsForChart, chartStartTs);
+            if (chartKauf) {
+                drawChart(chartKauf, athInfo.points, {
+                    chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs,
+                    show200Day: chartState.show200Day, show200Week: chartState.show200Week,
+                    sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week
+                });
+                chartKauf.addEventListener('mousemove', function(e) { handleChartHover(chartKauf, e); });
+                chartKauf.addEventListener('mouseleave', function() { if (chartKauf._tooltip) { chartKauf._tooltip.remove(); chartKauf._tooltip = null; } });
+            }
+
+            function redraw() {
+                const c = document.getElementById('chartKauf');
+                if (c) drawChart(c, chartState.dailyPoints, { chartStartTs: chartState.chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs, show200Day: chartState.show200Day, show200Week: chartState.show200Week, sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week });
+            }
+
+            const tDay = document.getElementById('toggle200Day');
+            const tWeek = document.getElementById('toggle200Week');
+            const lDay = document.getElementById('legend200Day');
+            const lWeek = document.getElementById('legend200Week');
+
+            if (tDay) tDay.addEventListener('click', function() {
+                chartState.show200Day = !chartState.show200Day;
+                tDay.classList.toggle('active', chartState.show200Day);
+                tDay.innerHTML = `<i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage`;
+                if (lDay) lDay.style.display = chartState.show200Day ? '' : 'none';
+                if (window.lucide) lucide.createIcons();
+                redraw();
+            });
+            if (tWeek) tWeek.addEventListener('click', function() {
+                chartState.show200Week = !chartState.show200Week;
+                tWeek.classList.toggle('active', chartState.show200Week);
+                tWeek.innerHTML = `<i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen`;
+                if (lWeek) lWeek.style.display = chartState.show200Week ? '' : 'none';
+                if (window.lucide) lucide.createIcons();
+                redraw();
+            });
 
         } catch (err) {
             resultBox.style.display = 'block';
             resultBox.innerHTML = `<div class="error">Fehler: ${err.message}</div>`;
         } finally {
-            calcBtn.disabled = false;
-            calcBtn.textContent = 'Berechnen';
+            calcBtn.disabled = false; calcBtn.textContent = 'Berechnen';
         }
     }
 
     calcBtn.addEventListener('click', calculate);
-    symbolInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') calculate(); });
-    dateInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            dateInput.blur();
-            calculate();
-        }
-    });
+    symbolInput.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+    dateInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dateInput.blur(); calculate(); } });
 
+    if (window.lucide) lucide.createIcons();
 })();
 </script>
 
