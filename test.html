@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Aktien Test – SAP.DE & AMZN</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; background: #f5f5f5; }
+  h1 { color: #333; }
+  .stock { background: white; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  .stock h2 { margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  th { background: #f0f0f0; }
+  .error { color: #c00; }
+  .loading { color: #666; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Aktien-Daten (Yahoo Finance, zeitverzögert)</h1>
+<p>Kurse, KGV, KBV, Marktkapitalisierung und 5-Jahres-Historie für SAP.DE und AMZN.</p>
+
+<div id="sap" class="stock">
+  <h2>SAP.DE</h2>
+  <div class="loading">Lade Daten…</div>
+</div>
+
+<div id="amzn" class="stock">
+  <h2>AMZN</h2>
+  <div class="loading">Lade Daten…</div>
+</div>
+
+<script>
+const PROXY = "https://corsproxy.io/?";
+const TICKERS = [
+  { id: "sap", symbol: "SAP.DE" },
+  { id: "amzn", symbol: "AMZN" }
+];
+
+async function fetchYahoo(url) {
+  const res = await fetch(PROXY + encodeURIComponent(url));
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+async function loadTicker({ id, symbol }) {
+  const el = document.getElementById(id);
+  try {
+    // Quote + Kennzahlen
+    const summaryUrl = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${symbol}?modules=summaryDetail,defaultKeyStatistics,financialData,price`;
+    const summary = await fetchYahoo(summaryUrl);
+    const result = summary.quoteSummary.result[0];
+    const price = result.price;
+    const detail = result.summaryDetail || {};
+    const stats = result.defaultKeyStatistics || {};
+    const fin = result.financialData || {};
+
+    const marketCap = detail.marketCap?.raw || price.marketCap?.raw;
+    const pe = detail.trailingPE?.raw || stats.trailingPE?.raw;
+    const pb = detail.priceToBook?.raw || stats.priceToBook?.raw;
+
+    // 5-Jahres-Historie (Monatswerte für Übersicht)
+    const histUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=5y&interval=1mo`;
+    const hist = await fetchYahoo(histUrl);
+    const timestamps = hist.chart.result[0].timestamp || [];
+    const closes = hist.chart.result[0].indicators.quote[0].close || [];
+
+    let rows = "";
+    for (let i = 0; i < timestamps.length; i++) {
+      if (closes[i] == null) continue;
+      const date = new Date(timestamps[i] * 1000).toLocaleDateString("de-DE");
+      rows += `<tr><td>${date}</td><td>${closes[i].toFixed(2)}</td></tr>`;
+    }
+
+    el.innerHTML = `
+      <h2>${symbol} – ${price.longName || symbol}</h2>
+      <p><strong>Aktueller Kurs:</strong> ${price.regularMarketPrice?.raw?.toFixed(2) ?? "–"} ${price.currency || ""}</p>
+      <p><strong>Marktkapitalisierung:</strong> ${marketCap ? (marketCap / 1e9).toFixed(2) + " Mrd." : "–"}</p>
+      <p><strong>KGV (trailing):</strong> ${pe ? pe.toFixed(2) : "–"}</p>
+      <p><strong>KBV:</strong> ${pb ? pb.toFixed(2) : "–"}</p>
+      <h3>Historie (letzte 5 Jahre, Monatswerte)</h3>
+      <table>
+        <thead><tr><th>Datum</th><th>Schlusskurs</th></tr></thead>
+        <tbody>${rows || "<tr><td colspan='2'>Keine Daten</td></tr>"}</tbody>
+      </table>
+    `;
+  } catch (err) {
+    el.innerHTML = `<h2>${symbol}</h2><p class="error">Fehler beim Laden: ${err.message}. CORS-Proxy oder Yahoo-Endpoint temporär nicht erreichbar.</p>`;
+  }
+}
+
+TICKERS.forEach(loadTicker);
+</script>
+</body>
+</html>
