@@ -34,7 +34,6 @@
         .icon-btn.danger:hover:not(:disabled) { background: #dc3545; }
         .icon-btn.danger:hover:not(:disabled) .lucide { color: #fff; }
 
-        /* Datumsfelder – ohne Kalender-Icon, aber Klick öffnet nativen Picker */
         input[type="date"] {
             display: block; width: 100%; max-width: 100%; min-width: 0;
             padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;
@@ -66,7 +65,29 @@
         .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
 
-        .chart-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+        /* Chart-Tooltip-Zeile mit Controls */
+        .chart-tooltip-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+            min-height: 30px;
+        }
+        .chart-tooltip-bubble {
+            display: none;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #000000;
+            white-space: nowrap;
+        }
+        .chart-tooltip-bubble.visible { display: inline-block; }
+
+        .chart-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .chart-controls button {
             border: 1px solid #adb5bd; background: #fff; border-radius: 6px; padding: 0.3rem 0.6rem;
             font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;
@@ -124,12 +145,10 @@
         .new-entry-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.75rem; background: #ffffff; }
         .new-entry-box .entry-hint { font-size: 0.78rem; color: #6c757d; margin: 0 0 0.3rem 0; font-weight: 600; }
 
-        /* Neuer Eintrag: Grid exakt wie Tabelle (34% / 26% / 22% / 18%) */
         .new-entry-grid { display: grid; grid-template-columns: 34% 26% 22% 18%; gap: 0.3rem; align-items: center; }
         .new-entry-grid .new-label { display: none; }
         .new-entry-grid input { width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle; }
         .new-entry-grid input[type="text"] { text-align: left; }
-        /* Datumsfeld im neuen Eintrag: horizontale Zentrierung wie in der Tabelle */
         .new-entry-grid input[type="date"] {
             display: inline-block; margin: 0; padding: 0.3rem 0.35rem;
             text-align: center; -webkit-appearance: none; appearance: none;
@@ -159,6 +178,7 @@
             .result-label { font-size: 0.82rem; }
             .coverage-warning { font-size: 0.78rem; }
             .info-box { padding: 0.25rem 0.4rem; }
+            .chart-tooltip-row { flex-direction: column; align-items: stretch; }
             .chart-controls { flex-direction: column; }
             .chart-controls button { width: 100%; justify-content: center; }
 
@@ -267,11 +287,10 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v4';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v4';
+    const HISTORY_KEY = 'drawdown_history_v5';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v5';
     const HISTORY_MAX = 50;
 
-    // Standard-Ticker mit Kaufdatum (inkl. EQNR.OL)
     const DEFAULT_ENTRIES = [
         { symbol: 'GC=F', name: 'Gold Futures', buyDate: '2017-01-01' },
         { symbol: 'SSAC.SW', name: 'iShares MSCI ACWI UCITS ETF', buyDate: '2026-08-31' },
@@ -314,6 +333,16 @@
     }
     function formatDate(d) { if (!d) return '–'; return d.toLocaleDateString('de-DE'); }
     function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+    // Marktkapitalisierung formatieren
+    function formatMarketCap(value, currency) {
+        if (value == null || isNaN(value)) return null;
+        const cur = currency || '';
+        if (value >= 1e12) return (value / 1e12).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bio. ' + cur;
+        if (value >= 1e9) return (value / 1e9).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mrd. ' + cur;
+        if (value >= 1e6) return (value / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mio. ' + cur;
+        return formatAmountWithCurrency(value, cur);
+    }
 
     // ---------- Datum validieren ----------
     function validateDateInput(raw) {
@@ -366,10 +395,7 @@
     }
     function addDeletedDefault(symbol) {
         const deleted = getDeletedDefaults();
-        if (!deleted.includes(symbol.toUpperCase())) {
-            deleted.push(symbol.toUpperCase());
-            localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted));
-        }
+        if (!deleted.includes(symbol.toUpperCase())) { deleted.push(symbol.toUpperCase()); localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted)); }
     }
     function removeDeletedDefault(symbol) {
         const deleted = getDeletedDefaults().filter(s => s !== symbol.toUpperCase());
@@ -390,10 +416,13 @@
         return defaults.concat(custom).slice(0, HISTORY_MAX);
     }
 
-    // Sortierung nach Name (für Dropdown UND Tabelle identisch)
+    // Sortierung: Wertpapiere vor ^-Indizes, dann nach Name
     function normalizeName(name) { return String(name || '').replace(/^[\s\p{P}]+/u, '').trim(); }
     function sortByName(rows) {
         return rows.sort((a, b) => {
+            const aIsIndex = (a.symbol || '').startsWith('^');
+            const bIsIndex = (b.symbol || '').startsWith('^');
+            if (aIsIndex !== bIsIndex) return aIsIndex ? 1 : -1;
             const an = normalizeName(a.name || a.symbol || '');
             const bn = normalizeName(b.name || b.symbol || '');
             return an.localeCompare(bn, 'de', { sensitivity: 'base', numeric: true });
@@ -419,9 +448,7 @@
         if (!symbol) return;
         const up = symbol.toUpperCase();
         const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
-        if (defaultSymbols.includes(up)) {
-            addDeletedDefault(up);
-        }
+        if (defaultSymbols.includes(up)) addDeletedDefault(up);
         const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== up);
         saveHistory(stored);
         pendingDeleteSymbol = null;
@@ -435,7 +462,6 @@
     }
 
     function renderHistory() {
-        // Punkt 3: gleiche Sortierung wie Tabelle unten
         const arr = sortByName(getHistoryWithDefaultsFiltered());
         while (historySelect.options.length > 1) historySelect.remove(1);
         for (const entry of arr) {
@@ -548,7 +574,6 @@
             const resolved = await resolveNameForTicker(ticker);
             const up = resolved.symbol.toUpperCase();
             if (getHistoryWithDefaultsFiltered().some(e => e.symbol.toUpperCase() === up)) { setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits vorhanden.', true); return; }
-            // Falls der Standard-Eintrag zuvor gelöscht wurde, wieder aktivieren
             removeDeletedDefault(up);
             upsertHistoryEntry(resolved.symbol, resolved.name, dc.value);
             symbolInput.value = resolved.symbol; dateInput.value = dc.value;
@@ -581,7 +606,6 @@
                 const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
                 saveHistory(stored);
             }
-            // Falls der neue Ticker ein gelöschter Standard-Eintrag war, wieder aktivieren
             removeDeletedDefault(ticker.toUpperCase());
             upsertHistoryEntry(ticker, newName, dc.value);
             setManageStatus('Eintrag „' + ticker + '“ aktualisiert.', false);
@@ -595,13 +619,8 @@
         setManageStatus('Eintrag „' + symbol + '“ gelöscht.', false);
     }
 
-    // Punkt 5: Standard-Kaufdatum in allen Feldern vorbelegen
     dateInput.value = getDefaultDate();
     newDate.value = getDefaultDate();
-
-    // Punkt 2: Klick in ein Datumsfeld öffnet den Kalender (nativ)
-    // Kein showPicker()-Aufruf nötig, da ein Klick auf input[type=date] den nativen Picker öffnet.
-    // Auf iOS öffnet ein Tipp auf das Feld den nativen Datums-Picker.
 
     newSaveBtn.addEventListener('click', () => handleAddRow(newTicker.value, newDate.value));
     newTicker.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); } });
@@ -633,6 +652,27 @@
         const json = await resp.json();
         if (!json.chart || !json.chart.result || json.chart.result.length === 0) throw new Error('Keine Daten für dieses Symbol.');
         return json.chart.result[0];
+    }
+
+    // Fundamentaldaten (KGV, KBV, Marktkapitalisierung)
+    async function fetchFundamentals(symbol) {
+        try {
+            const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=defaultKeyStatistics,price`;
+            const resp = await fetch(PROXY + url, { credentials: 'omit' });
+            if (!resp.ok) return { pe: null, pb: null, mcap: null };
+            const json = await resp.json();
+            const result = json.quoteSummary && json.quoteSummary.result && json.quoteSummary.result[0];
+            if (!result) return { pe: null, pb: null, mcap: null };
+            const stats = result.defaultKeyStatistics || {};
+            const priceMod = result.price || {};
+            return {
+                pe: stats.trailingPE && stats.trailingPE.raw != null ? stats.trailingPE.raw : null,
+                pb: stats.priceToBook && stats.priceToBook.raw != null ? stats.priceToBook.raw : null,
+                mcap: priceMod.marketCap && priceMod.marketCap.raw != null ? priceMod.marketCap.raw : null
+            };
+        } catch (e) {
+            return { pe: null, pb: null, mcap: null };
+        }
     }
 
     async function fetchAthHistory(symbol) {
@@ -765,37 +805,31 @@
         canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf };
     }
 
-    // Punkt 6: Hover-Tooltip mind. 40px oberhalb des Tages
+    // Hover: zeigt Blase in der Tooltip-Zeile
     function handleChartHover(canvas, e) {
         const cd = canvas._chartData;
         if (!cd) return;
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
+        const bubble = document.getElementById('chartTooltipBubble');
+
         if (mx < cd.padL || mx > cd.W - cd.padR || my < cd.padT || my > cd.padT + cd.plotH) {
-            if (canvas._tooltip) { canvas._tooltip.remove(); canvas._tooltip = null; }
+            if (bubble) bubble.classList.remove('visible');
             return;
         }
+
         const ratio = (mx - cd.padL) / cd.plotW;
         const targetTs = cd.t0 + ratio * cd.tSpan;
         let nearest = cd.data[0];
-        for (const p of cd.data) { if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p; }
-        const x = cd.padL + ((nearest.ts - cd.t0) / cd.tSpan) * cd.plotW;
-        const y = cd.yOf(nearest.close);
-
-        if (!canvas._tooltip) {
-            const div = document.createElement('div');
-            div.style.cssText = 'position:absolute;background:rgba(0,0,0,0.85);color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none;white-space:nowrap;z-index:10;transform:translate(-50%,-100%);';
-            canvas.parentElement.appendChild(div);
-            canvas._tooltip = div;
+        for (const p of cd.data) {
+            if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p;
         }
-        const relX = (x / cd.W) * 100;
-        // y ist die Pixelposition des Kurses; 40px oberhalb in Prozent umrechnen
-        const tooltipYPx = Math.max(cd.padT, y - 40);
-        const relY = (tooltipYPx / cd.H) * 100;
-        canvas._tooltip.style.left = relX + '%';
-        canvas._tooltip.style.top = relY + '%';
-        canvas._tooltip.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
+
+        if (bubble) {
+            bubble.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
+            bubble.classList.add('visible');
+        }
     }
 
     // ---------- Hauptberechnung ----------
@@ -837,6 +871,9 @@
 
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
+
+            // Fundamentaldaten parallel laden
+            const fundamentals = await fetchFundamentals(symbol);
 
             let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
             if (targetDate) {
@@ -880,11 +917,25 @@
                 rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value" style="display:flex;align-items:center;gap:0.3rem;justify-content:flex-end;"><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoLow)}</span><span class="week-range-bar"><span class="week-range-marker" style="left:${(pos*100).toFixed(1)}%;"></span></span><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoHigh)}</span></span></div>`;
             } else { rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value">–</span></div>`; }
 
+            // Fundamentaldaten-Zeilen (nur wenn Wert vorhanden)
+            let fundamentalsHtml = '';
+            if (fundamentals.pe != null) {
+                fundamentalsHtml += `<div class="result-item"><span class="result-label">KGV (trailing):</span><span class="result-value">${formatAmount(fundamentals.pe)}</span></div>`;
+            }
+            if (fundamentals.pb != null) {
+                fundamentalsHtml += `<div class="result-item"><span class="result-label">KBV:</span><span class="result-value">${formatAmount(fundamentals.pb)}</span></div>`;
+            }
+            if (fundamentals.mcap != null) {
+                const mcapStr = formatMarketCap(fundamentals.mcap, currency);
+                if (mcapStr) fundamentalsHtml += `<div class="result-item"><span class="result-label">Marktkapitalisierung:</span><span class="result-value">${mcapStr}</span></div>`;
+            }
+
             html += `<div class="info-box">
                 <div class="result-item"><span class="result-label">Ticker / Art:</span><span class="result-value">${escapeHtml(symbol)} / ${escapeHtml(quoteType)}</span></div>
                 <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
                 <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
                 ${rangeHtml}
+                ${fundamentalsHtml}
             </div>`;
 
             html += `<div class="info-box">
@@ -899,9 +950,12 @@
                     <div class="result-item"><span class="result-label">Kaufkurs am ${formattedDate}:</span><span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span></div>
                     <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
                     <div class="result-item"><span class="result-label">Veränderung seit ${formattedDate}:</span><span class="result-value">${formatPercentHtml(ddDate)}</span></div>
-                    <div class="chart-controls">
-                        <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
-                        <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                    <div class="chart-tooltip-row">
+                        <span class="chart-tooltip-bubble" id="chartTooltipBubble"></span>
+                        <div class="chart-controls">
+                            <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
+                            <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                        </div>
                     </div>
                     <div class="chart-wrap">
                         <canvas id="chartKauf" width="600" height="240"></canvas>
@@ -936,7 +990,10 @@
                     sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week
                 });
                 chartKauf.addEventListener('mousemove', function(e) { handleChartHover(chartKauf, e); });
-                chartKauf.addEventListener('mouseleave', function() { if (chartKauf._tooltip) { chartKauf._tooltip.remove(); chartKauf._tooltip = null; } });
+                chartKauf.addEventListener('mouseleave', function() {
+                    const bubble = document.getElementById('chartTooltipBubble');
+                    if (bubble) bubble.classList.remove('visible');
+                });
             }
 
             function redraw() {
