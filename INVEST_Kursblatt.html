@@ -8,7 +8,7 @@
     <style>
         * { box-sizing: border-box; }
         html, body { overflow-x: hidden; max-width: 100vw; }
-        body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; background: #f5f7fa; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; background: #f5f7fa; }
 
         .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1rem; }
         .card:last-of-type { margin-bottom: 0; }
@@ -19,10 +19,11 @@
         label { display: block; font-weight: 600; margin-bottom: 0.25rem; font-size: 0.9rem; }
 
         .lucide { width: 18px; height: 18px; stroke-width: 2px; }
+        .lucide-sm { width: 14px; height: 14px; stroke-width: 2px; }
 
         .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; flex-wrap: wrap; }
         .input-row input[type="text"] { flex: 1; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
-        .input-row select { width: 200px; flex-shrink: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; background: #fff; cursor: pointer; }
+        .input-row select { width: 220px; flex-shrink: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; background: #fff; cursor: pointer; }
 
         .icon-btn {
             flex-shrink: 0; width: 42px; padding: 0; border: 1px solid #ccc; border-radius: 6px;
@@ -65,7 +66,6 @@
         .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
 
-        /* Chart-Toolbar: Buttons links, Bubble rechts */
         .chart-toolbar {
             display: flex;
             align-items: center;
@@ -103,12 +103,11 @@
         .chart-wrap canvas {
             display: block; width: 100% !important; max-width: 100%; height: auto;
             border: 1px solid #e9ecef; border-radius: 6px; background: #fff;
-            cursor: crosshair;
+            cursor: default;
             user-select: none;
             -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
             -webkit-touch-callout: none;
+            pointer-events: auto;
         }
         .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
         .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -119,7 +118,6 @@
         .swatch-yellow { background: #ffc107; }
         .swatch-orange { background: #fd7e14; }
 
-        /* Slider unter der Legende */
         .chart-slider-wrap {
             display: flex;
             align-items: center;
@@ -148,50 +146,46 @@
             cursor: grab;
         }
         .chart-slider-wrap input[type="range"]::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #0d6efd;
-            border: 2px solid #fff;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-            cursor: grab;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #0d6efd; border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
         }
         .chart-slider-wrap .slider-date {
-            font-size: 0.75rem;
-            color: #6c757d;
-            min-width: 70px;
-            text-align: right;
-            white-space: nowrap;
+            font-size: 0.75rem; color: #6c757d;
+            min-width: 70px; text-align: right; white-space: nowrap;
         }
 
         .week-range-wrap { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
         .week-range-bar { position: relative; width: 60px; height: 8px; background: #dee2e6; border-radius: 4px; flex-shrink: 0; }
         .week-range-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: #dc3545; border-radius: 1px; transform: translateX(-50%); }
 
-        .manage-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        .manage-table th, .manage-table td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; vertical-align: middle; }
-        .manage-table th { color: #495057; font-weight: 600; font-size: 0.8rem; border-bottom: 2px solid #dee2e6; }
+        .manage-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .manage-table th, .manage-table td { padding: 0.35rem 0.25rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .manage-table th { color: #495057; font-weight: 600; font-size: 0.75rem; border-bottom: 2px solid #dee2e6; }
         .manage-table th.col-name, .manage-table th.col-ticker,
         .manage-table td[data-label="Name"], .manage-table td[data-label="Ticker"] { text-align: left; }
         .manage-table th.col-date, .manage-table th.col-actions,
-        .manage-table td[data-label="Kaufdatum"], .manage-table td[data-label="Aktion"] { text-align: center; }
+        .manage-table th.col-sma200d, .manage-table th.col-sma200w,
+        .manage-table td[data-label="Kaufdatum"], .manage-table td[data-label="Aktion"],
+        .manage-table td[data-label="200 Tage"], .manage-table td[data-label="200 Wochen"] { text-align: center; }
+
         .manage-table td input {
-            width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px;
-            font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
+            width: 100%; min-width: 0; padding: 0.3rem 0.25rem; border: 1px solid #ccc; border-radius: 4px;
+            font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
         }
         .manage-table td input[type="text"] { text-align: left; }
         .manage-table td input[type="date"] {
-            display: inline-block; margin: 0; padding: 0.3rem 0.35rem;
+            display: inline-block; margin: 0; padding: 0.3rem 0.25rem;
             text-align: center; -webkit-appearance: none; appearance: none;
             background: #fff; color: #212529; vertical-align: middle;
         }
         .manage-table td input[type="date"]::-webkit-date-and-time-value,
         .manage-table td input[type="date"]::-webkit-datetime-edit { text-align: center; }
         .manage-table td input[readonly] { background: #f1f3f5; color: #6c757d; }
-        .manage-table td .cell-actions { display: flex; gap: 0.25rem; justify-content: center; }
+        .manage-table td .cell-actions { display: flex; gap: 0.2rem; justify-content: center; }
         .manage-table td .cell-actions button {
-            border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.25rem 0.4rem;
-            font-size: 0.82rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
+            border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.22rem 0.35rem;
+            font-size: 0.8rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
         }
         .manage-table td .cell-actions button.save { border-color: #198754; }
         .manage-table td .cell-actions button.save:hover { background: #198754; }
@@ -200,15 +194,21 @@
         .manage-table td .cell-actions button.del:hover { background: #dc3545; }
         .manage-table td .cell-actions button.del:hover .lucide { color: #fff; }
 
+        .sma-cell { display: inline-flex; align-items: center; gap: 0.15rem; font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+        .sma-cell .lucide { width: 12px; height: 12px; stroke-width: 2.5px; }
+        .sma-cell.pos { color: #198754; }
+        .sma-cell.neg { color: #dc3545; }
+        .sma-cell.na { color: #adb5bd; font-weight: 400; }
+
         .new-entry-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.75rem; background: #ffffff; }
         .new-entry-box .entry-hint { font-size: 0.78rem; color: #6c757d; margin: 0 0 0.3rem 0; font-weight: 600; }
 
-        .new-entry-grid { display: grid; grid-template-columns: 34% 26% 22% 18%; gap: 0.3rem; align-items: center; }
+        .new-entry-grid { display: grid; grid-template-columns: 30% 20% 22% 28%; gap: 0.3rem; align-items: center; }
         .new-entry-grid .new-label { display: none; }
-        .new-entry-grid input { width: 100%; min-width: 0; padding: 0.3rem 0.35rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.88rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle; }
+        .new-entry-grid input { width: 100%; min-width: 0; padding: 0.3rem 0.3rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle; }
         .new-entry-grid input[type="text"] { text-align: left; }
         .new-entry-grid input[type="date"] {
-            display: inline-block; margin: 0; padding: 0.3rem 0.35rem;
+            display: inline-block; margin: 0; padding: 0.3rem 0.3rem;
             text-align: center; -webkit-appearance: none; appearance: none;
             background: #fff; color: #212529; vertical-align: middle;
         }
@@ -220,8 +220,8 @@
         .new-entry-grid .new-actions button:hover { background: #198754; }
         .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
-        @media (max-width: 600px) {
-            body { margin: 0.75rem auto; padding: 0 0.5rem; font-size: 0.95rem; }
+        @media (max-width: 700px) {
+            body { margin: 0.75rem auto; padding: 0 0.4rem; font-size: 0.95rem; }
             .card { padding: 0.9rem; border-radius: 10px; margin-bottom: 1rem; }
             h1 { font-size: 1.2rem; }
             .input-row { flex-direction: column; gap: 0.4rem; }
@@ -248,11 +248,13 @@
             .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.4rem; margin-bottom: 0.5rem; background: #fff; }
             .manage-table td { border-bottom: none; padding: 0.25rem 0; }
             .manage-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-align: left; }
-            .manage-table td[data-label="Kaufdatum"]::before, .manage-table td[data-label="Aktion"]::before { text-align: center; }
+            .manage-table td[data-label="Kaufdatum"]::before, .manage-table td[data-label="Aktion"]::before,
+            .manage-table td[data-label="200 Tage"]::before, .manage-table td[data-label="200 Wochen"]::before { text-align: center; }
             .manage-table td input[type="text"] { text-align: left; }
             .manage-table td input[type="date"] { text-align: center; }
             .manage-table td .cell-actions { justify-content: center; }
             .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; }
+            .sma-cell { font-size: 0.9rem; }
 
             .new-entry-grid { grid-template-columns: 1fr; }
             .new-entry-grid .new-label { display: block; text-align: left; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; }
@@ -288,7 +290,7 @@
 
 <div class="card">
     <h2>📋 Ticker für Auswahlliste</h2>
-    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt und ist nicht änderbar. Alle Einträge können bearbeitet und gelöscht werden.</p>
+    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt. Alle Einträge können bearbeitet und gelöscht werden. Die Spalten „200 Tage“ und „200 Wochen“ zeigen die prozentuale Abweichung des aktuellen Kurses vom jeweiligen Durchschnitt.</p>
 
     <table class="manage-table" id="manageTable">
         <thead>
@@ -296,6 +298,8 @@
                 <th class="col-name">Name</th>
                 <th class="col-ticker">Ticker</th>
                 <th class="col-date">Kaufdatum</th>
+                <th class="col-sma200d">200 Tage</th>
+                <th class="col-sma200w">200 Wochen</th>
                 <th class="col-actions">Aktion</th>
             </tr>
         </thead>
@@ -348,8 +352,8 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v7';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v7';
+    const HISTORY_KEY = 'drawdown_history_v8';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v8';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -374,6 +378,7 @@
     ];
 
     let pendingDeleteSymbol = null;
+    let smaCache = {}; // symbol -> { sma200d, sma200w, currentPrice }
 
     function getDefaultDate() {
         const now = new Date();
@@ -579,15 +584,28 @@
         const rows = getSortedRows();
         for (const entry of rows) {
             const tr = document.createElement('tr');
+            tr.dataset.symbol = entry.symbol;
+
             const tdName = document.createElement('td'); tdName.dataset.label = 'Name';
             const nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.value = entry.name || entry.symbol; nameInput.readOnly = true;
             tdName.appendChild(nameInput);
+
             const tdTicker = document.createElement('td'); tdTicker.dataset.label = 'Ticker';
             const tickerInput = document.createElement('input'); tickerInput.type = 'text'; tickerInput.value = entry.symbol;
             tdTicker.appendChild(tickerInput);
+
             const tdDate = document.createElement('td'); tdDate.dataset.label = 'Kaufdatum';
             const dateInputEl = document.createElement('input'); dateInputEl.type = 'date'; dateInputEl.value = entry.buyDate || '';
             tdDate.appendChild(dateInputEl);
+
+            const tdSmaD = document.createElement('td'); tdSmaD.dataset.label = '200 Tage';
+            tdSmaD.className = 'sma-cell na';
+            tdSmaD.textContent = '–';
+
+            const tdSmaW = document.createElement('td'); tdSmaW.dataset.label = '200 Wochen';
+            tdSmaW.className = 'sma-cell na';
+            tdSmaW.textContent = '–';
+
             const tdActions = document.createElement('td'); tdActions.dataset.label = 'Aktion';
             const actions = document.createElement('div'); actions.className = 'cell-actions';
             const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'save'; saveBtn.title = 'Speichern';
@@ -599,10 +617,15 @@
             delBtn.addEventListener('click', () => handleDeleteRow(entry.symbol));
             actions.appendChild(delBtn);
             tdActions.appendChild(actions);
-            tr.appendChild(tdName); tr.appendChild(tdTicker); tr.appendChild(tdDate); tr.appendChild(tdActions);
+
+            tr.appendChild(tdName); tr.appendChild(tdTicker); tr.appendChild(tdDate);
+            tr.appendChild(tdSmaD); tr.appendChild(tdSmaW);
+            tr.appendChild(tdActions);
             manageTableBody.appendChild(tr);
         }
         if (window.lucide) lucide.createIcons();
+        // SMA-Werte asynchron nachladen
+        populateSMAValues();
     }
 
     function setManageStatus(text, isError) { manageStatus.textContent = text || ''; manageStatus.style.color = isError ? '#dc3545' : '#198754'; }
@@ -708,13 +731,47 @@
         return json.chart.result[0];
     }
 
-    // Fundamentaldaten direkt aus dem meta-Objekt der Chart-API (kein separater Endpunkt nötig)
-    function extractFundamentalsFromMeta(meta) {
-        return {
-            pe: meta.trailingPE != null && !isNaN(meta.trailingPE) ? meta.trailingPE : null,
-            pb: meta.priceToBook != null && !isNaN(meta.priceToBook) ? meta.priceToBook : null,
-            mcap: meta.marketCap != null && !isNaN(meta.marketCap) ? meta.marketCap : null
-        };
+    // Fundamentaldaten: v7/quote über corsproxy.io als Fallback (cors.dev leitet keine Cookies weiter)
+    async function fetchFundamentals(symbol) {
+        // Versuch 1: v7/quote über corsproxy.io (leitet manchmal Cookies weiter)
+        try {
+            const target = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
+            const url = `https://corsproxy.io/?url=${encodeURIComponent(target)}`;
+            const resp = await fetch(url, { credentials: 'omit' });
+            if (resp.ok) {
+                const json = await resp.json();
+                const q = json.quoteResponse && json.quoteResponse.result && json.quoteResponse.result[0];
+                if (q) {
+                    return {
+                        pe: q.trailingPE != null ? q.trailingPE : null,
+                        pb: q.priceToBook != null ? q.priceToBook : null,
+                        mcap: q.marketCap != null ? q.marketCap : null
+                    };
+                }
+            }
+        } catch (e) { /* Fallback unten */ }
+
+        // Fallback: v10/quoteSummary über corsproxy.io
+        try {
+            const target = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=defaultKeyStatistics,price`;
+            const url = `https://corsproxy.io/?url=${encodeURIComponent(target)}`;
+            const resp = await fetch(url, { credentials: 'omit' });
+            if (resp.ok) {
+                const json = await resp.json();
+                const result = json.quoteSummary && json.quoteSummary.result && json.quoteSummary.result[0];
+                if (result) {
+                    const stats = result.defaultKeyStatistics || {};
+                    const priceMod = result.price || {};
+                    return {
+                        pe: stats.trailingPE && stats.trailingPE.raw != null ? stats.trailingPE.raw : null,
+                        pb: stats.priceToBook && stats.priceToBook.raw != null ? stats.priceToBook.raw : null,
+                        mcap: priceMod.marketCap && priceMod.marketCap.raw != null ? priceMod.marketCap.raw : null
+                    };
+                }
+            }
+        } catch (e) { /* ignore */ }
+
+        return { pe: null, pb: null, mcap: null };
     }
 
     async function fetchAthHistory(symbol) {
@@ -753,16 +810,87 @@
 
     function calcDrawdown(current, ref) { if (!ref || ref <= 0) return null; return ((current - ref) / ref) * 100; }
 
+    // SMA-Werte für die Tabelle nachladen
+    async function populateSMAValues() {
+        const rows = Array.from(manageTableBody.querySelectorAll('tr'));
+        for (const tr of rows) {
+            const symbol = tr.dataset.symbol;
+            if (!symbol) continue;
+            const tdSmaD = tr.querySelector('td[data-label="200 Tage"]');
+            const tdSmaW = tr.querySelector('td[data-label="200 Wochen"]');
+            if (!tdSmaD || !tdSmaW) continue;
+
+            // Wenn bereits im Cache, sofort setzen
+            if (smaCache[symbol]) {
+                renderSMACell(tdSmaD, smaCache[symbol].sma200d);
+                renderSMACell(tdSmaW, smaCache[symbol].sma200w);
+                continue;
+            }
+
+            try {
+                const dailyData = await fetchYahooChart(symbol, '2y', '1d');
+                const dailyCloses = (dailyData.indicators.quote[0] || {}).close || [];
+                const dailyTs = dailyData.timestamp || [];
+                const dailyPoints = [];
+                for (let i = 0; i < dailyTs.length; i++) if (dailyCloses[i] != null && dailyCloses[i] > 0) dailyPoints.push({ ts: dailyTs[i], close: dailyCloses[i] });
+
+                const sma200dArr = calcSMA(dailyPoints, 200);
+                const currentPrice = dailyData.meta.regularMarketPrice;
+
+                let sma200dPct = null;
+                if (sma200dArr.length > 0 && currentPrice != null && sma200dArr[sma200dArr.length - 1].value > 0) {
+                    sma200dPct = ((currentPrice - sma200dArr[sma200dArr.length - 1].value) / sma200dArr[sma200dArr.length - 1].value) * 100;
+                }
+
+                const weeklyData = await fetchYahooChart(symbol, '10y', '1wk');
+                const weeklyCloses = (weeklyData.indicators.quote[0] || {}).close || [];
+                const weeklyTs = weeklyData.timestamp || [];
+                const weeklyPoints = [];
+                for (let i = 0; i < weeklyTs.length; i++) if (weeklyCloses[i] != null && weeklyCloses[i] > 0) weeklyPoints.push({ ts: weeklyTs[i], close: weeklyCloses[i] });
+
+                const sma200wArr = calcSMA(weeklyPoints, 200);
+                let sma200wPct = null;
+                if (sma200wArr.length > 0 && currentPrice != null && sma200wArr[sma200wArr.length - 1].value > 0) {
+                    sma200wPct = ((currentPrice - sma200wArr[sma200wArr.length - 1].value) / sma200wArr[sma200wArr.length - 1].value) * 100;
+                }
+
+                smaCache[symbol] = { sma200d: sma200dPct, sma200w: sma200wPct };
+                renderSMACell(tdSmaD, sma200dPct);
+                renderSMACell(tdSmaW, sma200wPct);
+            } catch (e) {
+                renderSMACell(tdSmaD, null);
+                renderSMACell(tdSmaW, null);
+            }
+
+            // Kurze Pause zwischen den Tickern, um Rate-Limits zu vermeiden
+            await new Promise(r => setTimeout(r, 200));
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSMACell(td, pct) {
+        td.innerHTML = '';
+        if (pct == null || isNaN(pct)) {
+            td.className = 'sma-cell na';
+            td.textContent = '–';
+            return;
+        }
+        const rounded = Math.round(pct);
+        const isPos = rounded >= 0;
+        td.className = 'sma-cell ' + (isPos ? 'pos' : 'neg');
+        const iconName = isPos ? 'arrow-up' : 'arrow-down';
+        td.innerHTML = `<span>${rounded > 0 ? '+' : ''}${rounded} %</span><i data-lucide="${iconName}"></i>`;
+    }
+
     let chartState = {
         show200Day: true, show200Week: false,
         athDateTs: null, buyDateTs: null,
         dailyPoints: [], weeklyPoints: [],
         sma200Day: [], sma200Week: [],
         chartStartTs: null,
-        sliderTs: null  // aktuell per Slider gewählter Zeitstempel
+        sliderTs: null
     };
 
-    // ---------- Chart zeichnen ----------
     function drawChart(canvas, points, options) {
         const ctx = canvas.getContext('2d');
         if (!ctx || !points || points.length < 2) return;
@@ -846,12 +974,10 @@
         ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH); ctx.lineTo(xOf(data[0].ts), padT + plotH); ctx.closePath();
         ctx.fillStyle = 'rgba(13, 110, 253, 0.06)'; ctx.fill();
 
-        // Slider-Markierung (senkrechte Linie am gewählten Tag)
         if (opts.sliderTs != null && opts.sliderTs >= t0 && opts.sliderTs <= t1) {
             const x = xOf(opts.sliderTs);
             ctx.strokeStyle = '#0d6efd'; ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-            // Punkt auf der Kurslinie
             let nearest = data[0];
             for (const p of data) { if (Math.abs(p.ts - opts.sliderTs) < Math.abs(nearest.ts - opts.sliderTs)) nearest = p; }
             const y = yOf(nearest.close);
@@ -866,37 +992,13 @@
         canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf, xOf };
     }
 
-    // Hover: Bubble rechts anzeigen (wird durch Slider überschrieben)
-    function handleChartHover(canvas, e) {
-        const cd = canvas._chartData;
-        if (!cd) return;
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-        const bubble = document.getElementById('chartTooltipBubble');
-        if (!bubble) return;
-
-        if (mx < cd.padL || mx > cd.W - cd.padR || my < cd.padT || my > cd.padT + cd.plotH) {
-            if (bubble.classList.contains('visible') && chartState.sliderTs == null) bubble.classList.remove('visible');
-            return;
-        }
-
-        const ratio = (mx - cd.padL) / cd.plotW;
-        const targetTs = cd.t0 + ratio * cd.tSpan;
-        let nearest = cd.data[0];
-        for (const p of cd.data) { if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p; }
-
-        bubble.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
-        bubble.classList.add('visible');
-    }
-
+    // Kein mousemove-Handler mehr – Chart-Klicks haben keine Wirkung
     // Slider-Logik: Wert 0–1000 → Datenindex
     function setupSlider(points) {
         const slider = document.getElementById('chartSlider');
         const sliderDate = document.getElementById('chartSliderDate');
         if (!slider || !sliderDate) return;
 
-        // Daten auf den Chart-Zeitraum filtern (gleiche Logik wie drawChart)
         const startTs = chartState.chartStartTs != null ? chartState.chartStartTs : points[0].ts;
         const filtered = points.filter(p => p.ts >= startTs);
         const data = filtered.length >= 2 ? filtered : points;
@@ -929,7 +1031,6 @@
         }
 
         slider.oninput = updateFromSlider;
-        // Initial auf letzten Punkt setzen
         updateFromSlider();
     }
 
@@ -972,8 +1073,7 @@
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
 
-            // Fundamentaldaten direkt aus meta (kein separater Endpunkt)
-            const fundamentals = extractFundamentalsFromMeta(athInfo.meta || meta);
+            const fundamentals = await fetchFundamentals(symbol);
 
             let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
             if (targetDate) {
@@ -1099,17 +1199,11 @@
                     sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week,
                     sliderTs: chartState.sliderTs
                 });
-                chartKauf.addEventListener('mousemove', function(e) { handleChartHover(chartKauf, e); });
-                chartKauf.addEventListener('mouseleave', function() {
-                    const bubble = document.getElementById('chartTooltipBubble');
-                    if (bubble && chartState.sliderTs == null) bubble.classList.remove('visible');
-                });
+                // KEIN mousemove/mouseleave mehr → Klick hat keine Wirkung
             }
 
-            // Slider initialisieren (setzt auch die Bubble)
             setupSlider(athInfo.points);
 
-            // Klick auf die Blase blendet sie aus
             const bubble = document.getElementById('chartTooltipBubble');
             if (bubble) {
                 bubble.addEventListener('click', function() {
