@@ -65,7 +65,7 @@
         .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
 
-        /* Chart-Tooltip-Zeile mit Controls */
+        /* Chart-Tooltip-Zeile */
         .chart-tooltip-row {
             display: flex;
             align-items: center;
@@ -84,6 +84,7 @@
             font-weight: 600;
             color: #000000;
             white-space: nowrap;
+            cursor: pointer;
         }
         .chart-tooltip-bubble.visible { display: inline-block; }
 
@@ -96,7 +97,7 @@
         .chart-controls button .lucide { width: 14px; height: 14px; }
 
         .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; position: relative; }
-        .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; }
+        .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; cursor: crosshair; }
         .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
         .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .chart-legend .legend-item { display: flex; align-items: center; gap: 0.2rem; }
@@ -287,8 +288,8 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v5';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v5';
+    const HISTORY_KEY = 'drawdown_history_v6';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v6';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -319,7 +320,6 @@
         return `${now.getFullYear()}-01-01`;
     }
 
-    // ---------- Formatierung ----------
     function formatAmount(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function formatAmountWithCurrency(v, c) { const a = formatAmount(v); return c ? `${a} ${c}` : a; }
     function formatPercentVal(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %'; }
@@ -334,7 +334,6 @@
     function formatDate(d) { if (!d) return '–'; return d.toLocaleDateString('de-DE'); }
     function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
 
-    // Marktkapitalisierung formatieren
     function formatMarketCap(value, currency) {
         if (value == null || isNaN(value)) return null;
         const cur = currency || '';
@@ -344,7 +343,6 @@
         return formatAmountWithCurrency(value, cur);
     }
 
-    // ---------- Datum validieren ----------
     function validateDateInput(raw) {
         raw = (raw || '').trim();
         if (raw === '') return { ok: true, value: getDefaultDate(), isDefault: true };
@@ -378,7 +376,6 @@
     function clearDateError() { dateInput.classList.remove('input-error'); }
     dateInput.addEventListener('input', clearDateError);
 
-    // ---------- Verlauf ----------
     function loadHistory() {
         try {
             const raw = localStorage.getItem(HISTORY_KEY);
@@ -416,7 +413,6 @@
         return defaults.concat(custom).slice(0, HISTORY_MAX);
     }
 
-    // Sortierung: Wertpapiere vor ^-Indizes, dann nach Name
     function normalizeName(name) { return String(name || '').replace(/^[\s\p{P}]+/u, '').trim(); }
     function sortByName(rows) {
         return rows.sort((a, b) => {
@@ -499,7 +495,6 @@
 
     renderHistory();
 
-    // ---------- Tabelle „Ticker für Auswahlliste" ----------
     function getSortedRows() {
         const deleted = getDeletedDefaults();
         const stored = loadHistory();
@@ -629,7 +624,6 @@
     renderManageTable();
     if (window.lucide) lucide.createIcons();
 
-    // ---------- Yahoo API ----------
     const PROXY = 'https://proxy.cors.dev/';
 
     function looksLikeIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(s.toUpperCase()); }
@@ -654,21 +648,19 @@
         return json.chart.result[0];
     }
 
-    // Fundamentaldaten (KGV, KBV, Marktkapitalisierung)
-    async function fetchFundamentals(symbol) {
+    // v7/quote: liefert trailingPE, priceToBook, marketCap – über cors.dev erreichbar (kein Cookie nötig)
+    async function fetchFundamentalsV7(symbol) {
         try {
-            const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=defaultKeyStatistics,price`;
+            const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
             const resp = await fetch(PROXY + url, { credentials: 'omit' });
             if (!resp.ok) return { pe: null, pb: null, mcap: null };
             const json = await resp.json();
-            const result = json.quoteSummary && json.quoteSummary.result && json.quoteSummary.result[0];
-            if (!result) return { pe: null, pb: null, mcap: null };
-            const stats = result.defaultKeyStatistics || {};
-            const priceMod = result.price || {};
+            const q = json.quoteResponse && json.quoteResponse.result && json.quoteResponse.result[0];
+            if (!q) return { pe: null, pb: null, mcap: null };
             return {
-                pe: stats.trailingPE && stats.trailingPE.raw != null ? stats.trailingPE.raw : null,
-                pb: stats.priceToBook && stats.priceToBook.raw != null ? stats.priceToBook.raw : null,
-                mcap: priceMod.marketCap && priceMod.marketCap.raw != null ? priceMod.marketCap.raw : null
+                pe: q.trailingPE != null ? q.trailingPE : null,
+                pb: q.priceToBook != null ? q.priceToBook : null,
+                mcap: q.marketCap != null ? q.marketCap : null
             };
         } catch (e) {
             return { pe: null, pb: null, mcap: null };
@@ -713,7 +705,6 @@
 
     let chartState = { show200Day: true, show200Week: false, athDateTs: null, buyDateTs: null, dailyPoints: [], weeklyPoints: [], sma200Day: [], sma200Week: [], chartStartTs: null };
 
-    // ---------- Chart zeichnen ----------
     function drawChart(canvas, points, options) {
         const ctx = canvas.getContext('2d');
         if (!ctx || !points || points.length < 2) return;
@@ -802,10 +793,10 @@
         ctx.textAlign = 'left'; ctx.fillText(formatDate(new Date(t0 * 1000)), padL, dateY);
         ctx.textAlign = 'right'; ctx.fillText(formatDate(new Date(t1 * 1000)), W - padR, dateY);
 
-        canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf };
+        canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf, xOf };
     }
 
-    // Hover: zeigt Blase in der Tooltip-Zeile
+    // Hover: zeigt Blase rechts; Klick auf Blase blendet sie aus
     function handleChartHover(canvas, e) {
         const cd = canvas._chartData;
         if (!cd) return;
@@ -813,26 +804,24 @@
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
         const bubble = document.getElementById('chartTooltipBubble');
+        if (!bubble) return;
 
         if (mx < cd.padL || mx > cd.W - cd.padR || my < cd.padT || my > cd.padT + cd.plotH) {
-            if (bubble) bubble.classList.remove('visible');
+            bubble.classList.remove('visible');
             return;
         }
 
         const ratio = (mx - cd.padL) / cd.plotW;
         const targetTs = cd.t0 + ratio * cd.tSpan;
         let nearest = cd.data[0];
-        for (const p of cd.data) {
-            if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p;
-        }
+        for (const p of cd.data) { if (Math.abs(p.ts - targetTs) < Math.abs(nearest.ts - targetTs)) nearest = p; }
 
-        if (bubble) {
-            bubble.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
-            bubble.classList.add('visible');
-        }
+        bubble.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
+        bubble.classList.add('visible');
+        // Blase rechts positionieren
+        bubble.style.marginLeft = 'auto';
     }
 
-    // ---------- Hauptberechnung ----------
     async function calculate() {
         const input = symbolInput.value.trim().toUpperCase();
         if (!input) { alert('Bitte einen Ticker oder eine ISIN eingeben.'); return; }
@@ -872,8 +861,8 @@
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
 
-            // Fundamentaldaten parallel laden
-            const fundamentals = await fetchFundamentals(symbol);
+            // Fundamentaldaten über v7/quote (kein Cookie nötig)
+            const fundamentals = await fetchFundamentalsV7(symbol);
 
             let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
             if (targetDate) {
@@ -917,7 +906,6 @@
                 rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value" style="display:flex;align-items:center;gap:0.3rem;justify-content:flex-end;"><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoLow)}</span><span class="week-range-bar"><span class="week-range-marker" style="left:${(pos*100).toFixed(1)}%;"></span></span><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoHigh)}</span></span></div>`;
             } else { rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value">–</span></div>`; }
 
-            // Fundamentaldaten-Zeilen (nur wenn Wert vorhanden)
             let fundamentalsHtml = '';
             if (fundamentals.pe != null) {
                 fundamentalsHtml += `<div class="result-item"><span class="result-label">KGV (trailing):</span><span class="result-value">${formatAmount(fundamentals.pe)}</span></div>`;
@@ -993,6 +981,14 @@
                 chartKauf.addEventListener('mouseleave', function() {
                     const bubble = document.getElementById('chartTooltipBubble');
                     if (bubble) bubble.classList.remove('visible');
+                });
+            }
+
+            // Klick auf die Blase blendet sie aus
+            const bubble = document.getElementById('chartTooltipBubble');
+            if (bubble) {
+                bubble.addEventListener('click', function() {
+                    bubble.classList.remove('visible');
                 });
             }
 
