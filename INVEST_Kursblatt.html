@@ -65,15 +65,17 @@
         .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.22rem 0; }
         .info-box .result-item:last-child { border-bottom: none; }
 
-        /* Chart-Tooltip-Zeile */
-        .chart-tooltip-row {
+        /* Chart-Toolbar: Buttons links, Bubble rechts */
+        .chart-toolbar {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 0.5rem;
             flex-wrap: wrap;
             margin-top: 0.5rem;
-            min-height: 30px;
+            min-height: 34px;
         }
+        .chart-toolbar-left { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .chart-tooltip-bubble {
             display: none;
             background: #fff3cd;
@@ -85,6 +87,7 @@
             color: #000000;
             white-space: nowrap;
             cursor: pointer;
+            margin-left: auto;
         }
         .chart-tooltip-bubble.visible { display: inline-block; }
 
@@ -97,7 +100,16 @@
         .chart-controls button .lucide { width: 14px; height: 14px; }
 
         .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; position: relative; }
-        .chart-wrap canvas { display: block; width: 100% !important; max-width: 100%; height: auto; border: 1px solid #e9ecef; border-radius: 6px; background: #fff; cursor: crosshair; }
+        .chart-wrap canvas {
+            display: block; width: 100% !important; max-width: 100%; height: auto;
+            border: 1px solid #e9ecef; border-radius: 6px; background: #fff;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-touch-callout: none;
+        }
         .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
         .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .chart-legend .legend-item { display: flex; align-items: center; gap: 0.2rem; }
@@ -106,6 +118,51 @@
         .swatch-red { background: #dc3545; }
         .swatch-yellow { background: #ffc107; }
         .swatch-orange { background: #fd7e14; }
+
+        /* Slider unter der Legende */
+        .chart-slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.6rem;
+            padding: 0.3rem 0.1rem;
+        }
+        .chart-slider-wrap input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 2px;
+            background: #dee2e6;
+            outline: none;
+        }
+        .chart-slider-wrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #0d6efd;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            cursor: grab;
+        }
+        .chart-slider-wrap input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #0d6efd;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            cursor: grab;
+        }
+        .chart-slider-wrap .slider-date {
+            font-size: 0.75rem;
+            color: #6c757d;
+            min-width: 70px;
+            text-align: right;
+            white-space: nowrap;
+        }
 
         .week-range-wrap { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
         .week-range-bar { position: relative; width: 60px; height: 8px; background: #dee2e6; border-radius: 4px; flex-shrink: 0; }
@@ -179,9 +236,12 @@
             .result-label { font-size: 0.82rem; }
             .coverage-warning { font-size: 0.78rem; }
             .info-box { padding: 0.25rem 0.4rem; }
-            .chart-tooltip-row { flex-direction: column; align-items: stretch; }
+            .chart-toolbar { flex-direction: column; align-items: stretch; }
+            .chart-toolbar-left { flex-direction: column; }
+            .chart-tooltip-bubble { margin-left: 0; text-align: center; }
             .chart-controls { flex-direction: column; }
             .chart-controls button { width: 100%; justify-content: center; }
+            .chart-slider-wrap .slider-date { min-width: 60px; font-size: 0.7rem; }
 
             .manage-table thead { display: none; }
             .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
@@ -288,8 +348,8 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v6';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v6';
+    const HISTORY_KEY = 'drawdown_history_v7';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v7';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -648,23 +708,13 @@
         return json.chart.result[0];
     }
 
-    // v7/quote: liefert trailingPE, priceToBook, marketCap – über cors.dev erreichbar (kein Cookie nötig)
-    async function fetchFundamentalsV7(symbol) {
-        try {
-            const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
-            const resp = await fetch(PROXY + url, { credentials: 'omit' });
-            if (!resp.ok) return { pe: null, pb: null, mcap: null };
-            const json = await resp.json();
-            const q = json.quoteResponse && json.quoteResponse.result && json.quoteResponse.result[0];
-            if (!q) return { pe: null, pb: null, mcap: null };
-            return {
-                pe: q.trailingPE != null ? q.trailingPE : null,
-                pb: q.priceToBook != null ? q.priceToBook : null,
-                mcap: q.marketCap != null ? q.marketCap : null
-            };
-        } catch (e) {
-            return { pe: null, pb: null, mcap: null };
-        }
+    // Fundamentaldaten direkt aus dem meta-Objekt der Chart-API (kein separater Endpunkt nötig)
+    function extractFundamentalsFromMeta(meta) {
+        return {
+            pe: meta.trailingPE != null && !isNaN(meta.trailingPE) ? meta.trailingPE : null,
+            pb: meta.priceToBook != null && !isNaN(meta.priceToBook) ? meta.priceToBook : null,
+            mcap: meta.marketCap != null && !isNaN(meta.marketCap) ? meta.marketCap : null
+        };
     }
 
     async function fetchAthHistory(symbol) {
@@ -678,7 +728,7 @@
         for (let i = 0; i < timestamps.length; i++) if (closes[i] != null && closes[i] > 0) points.push({ ts: timestamps[i], close: closes[i] });
         let ath = 0, athDate = null;
         for (const p of points) if (p.close > ath) { ath = p.close; athDate = new Date(p.ts * 1000); }
-        return { ath, athDate, pointCount: points.length, earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null, latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null, points };
+        return { ath, athDate, pointCount: points.length, earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null, latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null, points, meta: data.meta };
     }
 
     async function fetchWeeklyHistory(symbol) {
@@ -703,8 +753,16 @@
 
     function calcDrawdown(current, ref) { if (!ref || ref <= 0) return null; return ((current - ref) / ref) * 100; }
 
-    let chartState = { show200Day: true, show200Week: false, athDateTs: null, buyDateTs: null, dailyPoints: [], weeklyPoints: [], sma200Day: [], sma200Week: [], chartStartTs: null };
+    let chartState = {
+        show200Day: true, show200Week: false,
+        athDateTs: null, buyDateTs: null,
+        dailyPoints: [], weeklyPoints: [],
+        sma200Day: [], sma200Week: [],
+        chartStartTs: null,
+        sliderTs: null  // aktuell per Slider gewählter Zeitstempel
+    };
 
+    // ---------- Chart zeichnen ----------
     function drawChart(canvas, points, options) {
         const ctx = canvas.getContext('2d');
         if (!ctx || !points || points.length < 2) return;
@@ -788,6 +846,18 @@
         ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH); ctx.lineTo(xOf(data[0].ts), padT + plotH); ctx.closePath();
         ctx.fillStyle = 'rgba(13, 110, 253, 0.06)'; ctx.fill();
 
+        // Slider-Markierung (senkrechte Linie am gewählten Tag)
+        if (opts.sliderTs != null && opts.sliderTs >= t0 && opts.sliderTs <= t1) {
+            const x = xOf(opts.sliderTs);
+            ctx.strokeStyle = '#0d6efd'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+            // Punkt auf der Kurslinie
+            let nearest = data[0];
+            for (const p of data) { if (Math.abs(p.ts - opts.sliderTs) < Math.abs(nearest.ts - opts.sliderTs)) nearest = p; }
+            const y = yOf(nearest.close);
+            ctx.fillStyle = '#0d6efd'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 2 * Math.PI); ctx.fill();
+        }
+
         ctx.fillStyle = '#6c757d'; ctx.textBaseline = 'top';
         const dateY = yearY + yearRowH;
         ctx.textAlign = 'left'; ctx.fillText(formatDate(new Date(t0 * 1000)), padL, dateY);
@@ -796,7 +866,7 @@
         canvas._chartData = { data, t0, t1, tSpan, plotW, plotH, padL, padR, padT, min, span, W, H, yOf, xOf };
     }
 
-    // Hover: zeigt Blase rechts; Klick auf Blase blendet sie aus
+    // Hover: Bubble rechts anzeigen (wird durch Slider überschrieben)
     function handleChartHover(canvas, e) {
         const cd = canvas._chartData;
         if (!cd) return;
@@ -807,7 +877,7 @@
         if (!bubble) return;
 
         if (mx < cd.padL || mx > cd.W - cd.padR || my < cd.padT || my > cd.padT + cd.plotH) {
-            bubble.classList.remove('visible');
+            if (bubble.classList.contains('visible') && chartState.sliderTs == null) bubble.classList.remove('visible');
             return;
         }
 
@@ -818,8 +888,49 @@
 
         bubble.textContent = `${formatAmount(nearest.close)} · ${formatDate(new Date(nearest.ts * 1000))}`;
         bubble.classList.add('visible');
-        // Blase rechts positionieren
-        bubble.style.marginLeft = 'auto';
+    }
+
+    // Slider-Logik: Wert 0–1000 → Datenindex
+    function setupSlider(points) {
+        const slider = document.getElementById('chartSlider');
+        const sliderDate = document.getElementById('chartSliderDate');
+        if (!slider || !sliderDate) return;
+
+        // Daten auf den Chart-Zeitraum filtern (gleiche Logik wie drawChart)
+        const startTs = chartState.chartStartTs != null ? chartState.chartStartTs : points[0].ts;
+        const filtered = points.filter(p => p.ts >= startTs);
+        const data = filtered.length >= 2 ? filtered : points;
+
+        slider.min = 0;
+        slider.max = data.length - 1;
+        slider.value = data.length - 1;
+
+        function updateFromSlider() {
+            const idx = parseInt(slider.value, 10);
+            const p = data[Math.min(idx, data.length - 1)];
+            chartState.sliderTs = p.ts;
+            sliderDate.textContent = formatDate(new Date(p.ts * 1000));
+            const bubble = document.getElementById('chartTooltipBubble');
+            if (bubble) {
+                bubble.textContent = `${formatAmount(p.close)} · ${formatDate(new Date(p.ts * 1000))}`;
+                bubble.classList.add('visible');
+            }
+            const c = document.getElementById('chartKauf');
+            if (c) drawChart(c, chartState.dailyPoints, {
+                chartStartTs: chartState.chartStartTs,
+                buyDateTs: chartState.buyDateTs,
+                athDateTs: chartState.athDateTs,
+                show200Day: chartState.show200Day,
+                show200Week: chartState.show200Week,
+                sma200Day: chartState.sma200Day,
+                sma200Week: chartState.sma200Week,
+                sliderTs: chartState.sliderTs
+            });
+        }
+
+        slider.oninput = updateFromSlider;
+        // Initial auf letzten Punkt setzen
+        updateFromSlider();
     }
 
     async function calculate() {
@@ -861,8 +972,8 @@
             const athInfo = await fetchAthHistory(symbol);
             if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
 
-            // Fundamentaldaten über v7/quote (kein Cookie nötig)
-            const fundamentals = await fetchFundamentalsV7(symbol);
+            // Fundamentaldaten direkt aus meta (kein separater Endpunkt)
+            const fundamentals = extractFundamentalsFromMeta(athInfo.meta || meta);
 
             let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
             if (targetDate) {
@@ -886,10 +997,14 @@
             const weeklyPoints = await fetchWeeklyHistory(symbol);
             const sma200Week = calcSMA(weeklyPoints, 200);
 
-            chartState.athDateTs = athTs; chartState.buyDateTs = targetTsForChart;
-            chartState.dailyPoints = athInfo.points; chartState.weeklyPoints = weeklyPoints;
-            chartState.sma200Day = sma200Day; chartState.sma200Week = sma200Week;
+            chartState.athDateTs = athTs;
+            chartState.buyDateTs = targetTsForChart;
+            chartState.dailyPoints = athInfo.points;
+            chartState.weeklyPoints = weeklyPoints;
+            chartState.sma200Day = sma200Day;
+            chartState.sma200Week = sma200Week;
             chartState.chartStartTs = chartStartTs;
+            chartState.sliderTs = null;
 
             upsertHistoryEntry(symbol, name, targetDate);
 
@@ -938,12 +1053,14 @@
                     <div class="result-item"><span class="result-label">Kaufkurs am ${formattedDate}:</span><span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span></div>
                     <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
                     <div class="result-item"><span class="result-label">Veränderung seit ${formattedDate}:</span><span class="result-value">${formatPercentHtml(ddDate)}</span></div>
-                    <div class="chart-tooltip-row">
-                        <span class="chart-tooltip-bubble" id="chartTooltipBubble"></span>
-                        <div class="chart-controls">
-                            <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
-                            <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                    <div class="chart-toolbar">
+                        <div class="chart-toolbar-left">
+                            <div class="chart-controls">
+                                <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
+                                <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                            </div>
                         </div>
+                        <span class="chart-tooltip-bubble" id="chartTooltipBubble"></span>
                     </div>
                     <div class="chart-wrap">
                         <canvas id="chartKauf" width="600" height="240"></canvas>
@@ -952,6 +1069,10 @@
                             <span class="legend-item"><span class="swatch swatch-red"></span> rot = Kaufdatum</span>
                             <span class="legend-item" id="legend200Day" style="${chartState.show200Day ? '' : 'display:none;'}"><span class="swatch swatch-yellow"></span> gelbe Linie = Durchschnitt 200 Tage</span>
                             <span class="legend-item" id="legend200Week" style="${chartState.show200Week ? '' : 'display:none;'}"><span class="swatch swatch-orange"></span> orange Linie = Durchschnitt 200 Wochen (Charlie Munger: Kurzer Abstand = gute Einstiegschance für Burggraben AGs.)</span>
+                        </div>
+                        <div class="chart-slider-wrap">
+                            <input type="range" id="chartSlider" min="0" max="100" value="0" step="1">
+                            <span class="slider-date" id="chartSliderDate"></span>
                         </div>
                     </div>
                 </div>`;
@@ -975,14 +1096,18 @@
                 drawChart(chartKauf, athInfo.points, {
                     chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs,
                     show200Day: chartState.show200Day, show200Week: chartState.show200Week,
-                    sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week
+                    sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week,
+                    sliderTs: chartState.sliderTs
                 });
                 chartKauf.addEventListener('mousemove', function(e) { handleChartHover(chartKauf, e); });
                 chartKauf.addEventListener('mouseleave', function() {
                     const bubble = document.getElementById('chartTooltipBubble');
-                    if (bubble) bubble.classList.remove('visible');
+                    if (bubble && chartState.sliderTs == null) bubble.classList.remove('visible');
                 });
             }
+
+            // Slider initialisieren (setzt auch die Bubble)
+            setupSlider(athInfo.points);
 
             // Klick auf die Blase blendet sie aus
             const bubble = document.getElementById('chartTooltipBubble');
@@ -994,7 +1119,16 @@
 
             function redraw() {
                 const c = document.getElementById('chartKauf');
-                if (c) drawChart(c, chartState.dailyPoints, { chartStartTs: chartState.chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs, show200Day: chartState.show200Day, show200Week: chartState.show200Week, sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week });
+                if (c) drawChart(c, chartState.dailyPoints, {
+                    chartStartTs: chartState.chartStartTs,
+                    buyDateTs: chartState.buyDateTs,
+                    athDateTs: chartState.athDateTs,
+                    show200Day: chartState.show200Day,
+                    show200Week: chartState.show200Week,
+                    sma200Day: chartState.sma200Day,
+                    sma200Week: chartState.sma200Week,
+                    sliderTs: chartState.sliderTs
+                });
             }
 
             const tDay = document.getElementById('toggle200Day');
