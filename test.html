@@ -2,22 +2,22 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Aktien Test – SAP.DE & AMZN</title>
+<title>Aktien – SAP.DE, AMZN & EQNR.OL</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 2rem; background: #f5f5f5; }
   h1 { color: #333; }
   .stock { background: white; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
   .stock h2 { margin-top: 0; }
-  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
-  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-  th { background: #f0f0f0; }
   .error { color: #c00; }
   .loading { color: #666; font-style: italic; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .metric { background: #f9f9f9; padding: 0.8rem; border-radius: 6px; }
+  .metric strong { display: block; font-size: 0.9em; color: #555; }
 </style>
 </head>
 <body>
-<h1>Aktien-Daten (Yahoo Finance, zeitverzögert)</h1>
-<p>Kurse, KGV, KBV, Marktkapitalisierung und 5-Jahres-Historie für SAP.DE und AMZN.</p>
+<h1>Aktien-Daten – KGV, KBV, Marktkapitalisierung</h1>
+<p>Daten aus Yahoo Finance (zeitverzögert).</p>
 
 <div id="sap" class="stock">
   <h2>SAP.DE</h2>
@@ -29,62 +29,81 @@
   <div class="loading">Lade Daten…</div>
 </div>
 
+<div id="eqnr" class="stock">
+  <h2>EQNR.OL</h2>
+  <div class="loading">Lade Daten…</div>
+</div>
+
 <script>
-const PROXY = "https://corsproxy.io/?";
+const PROXY = "https://proxy.cors.dev/";
 const TICKERS = [
   { id: "sap", symbol: "SAP.DE" },
-  { id: "amzn", symbol: "AMZN" }
+  { id: "amzn", symbol: "AMZN" },
+  { id: "eqnr", symbol: "EQNR.OL" }
 ];
 
-async function fetchYahoo(url) {
-  const res = await fetch(PROXY + encodeURIComponent(url));
-  if (!res.ok) throw new Error(res.status);
-  return res.json();
+async function fetchText(url) {
+  const res = await fetch(PROXY + url);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.text();
+}
+
+function extractMarketCap(html) {
+  let m = html.match(/title="Market Cap \(intraday\)".*?title="([^"]+)"/s);
+  if (m) return m[1];
+  m = html.match(/Market Cap[^<]*<\/p>\s*<p[^>]*class="value[^"]*"[^>]*>([^<]+)/i);
+  if (m) return m[1].trim();
+  return null;
+}
+
+function extractPE(html) {
+  let m = html.match(/title="PE Ratio \(TTM\)".*?title="([^"]+)"/s);
+  if (m) return m[1];
+  m = html.match(/Trailing P\/E[^0-9]*([0-9.]+)/i);
+  if (m) return m[1];
+  return null;
+}
+
+function extractPB(html) {
+  let m = html.match(/Price\/Book<\/td>\s*<td[^>]*>([^<]+)/i);
+  if (m) return m[1].trim();
+  m = html.match(/Price to Book[^0-9]*([0-9.]+)/i);
+  if (m) return m[1];
+  return null;
 }
 
 async function loadTicker({ id, symbol }) {
   const el = document.getElementById(id);
   try {
-    // Quote + Kennzahlen
-    const summaryUrl = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${symbol}?modules=summaryDetail,defaultKeyStatistics,financialData,price`;
-    const summary = await fetchYahoo(summaryUrl);
-    const result = summary.quoteSummary.result[0];
-    const price = result.price;
-    const detail = result.summaryDetail || {};
-    const stats = result.defaultKeyStatistics || {};
-    const fin = result.financialData || {};
+    // Aktueller Kurs über Chart-Endpoint
+    const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=1d`;
+    const chartRes = await fetch(PROXY + chartUrl);
+    const chartData = await chartRes.json();
+    const meta = chartData.chart.result[0].meta;
+    const price = meta.regularMarketPrice;
+    const currency = meta.currency || "";
+    const name = meta.longName || meta.shortName || symbol;
 
-    const marketCap = detail.marketCap?.raw || price.marketCap?.raw;
-    const pe = detail.trailingPE?.raw || stats.trailingPE?.raw;
-    const pb = detail.priceToBook?.raw || stats.priceToBook?.raw;
+    // Quote-Seite für Marktkapitalisierung + KGV
+    const quoteHtml = await fetchText(`https://finance.yahoo.com/quote/${symbol}`);
+    const marketCap = extractMarketCap(quoteHtml) || "–";
+    const pe = extractPE(quoteHtml) || "–";
 
-    // 5-Jahres-Historie (Monatswerte für Übersicht)
-    const histUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=5y&interval=1mo`;
-    const hist = await fetchYahoo(histUrl);
-    const timestamps = hist.chart.result[0].timestamp || [];
-    const closes = hist.chart.result[0].indicators.quote[0].close || [];
-
-    let rows = "";
-    for (let i = 0; i < timestamps.length; i++) {
-      if (closes[i] == null) continue;
-      const date = new Date(timestamps[i] * 1000).toLocaleDateString("de-DE");
-      rows += `<tr><td>${date}</td><td>${closes[i].toFixed(2)}</td></tr>`;
-    }
+    // Key-Statistics für KBV
+    const statsHtml = await fetchText(`https://finance.yahoo.com/quote/${symbol}/key-statistics`);
+    const pb = extractPB(statsHtml) || "–";
 
     el.innerHTML = `
-      <h2>${symbol} – ${price.longName || symbol}</h2>
-      <p><strong>Aktueller Kurs:</strong> ${price.regularMarketPrice?.raw?.toFixed(2) ?? "–"} ${price.currency || ""}</p>
-      <p><strong>Marktkapitalisierung:</strong> ${marketCap ? (marketCap / 1e9).toFixed(2) + " Mrd." : "–"}</p>
-      <p><strong>KGV (trailing):</strong> ${pe ? pe.toFixed(2) : "–"}</p>
-      <p><strong>KBV:</strong> ${pb ? pb.toFixed(2) : "–"}</p>
-      <h3>Historie (letzte 5 Jahre, Monatswerte)</h3>
-      <table>
-        <thead><tr><th>Datum</th><th>Schlusskurs</th></tr></thead>
-        <tbody>${rows || "<tr><td colspan='2'>Keine Daten</td></tr>"}</tbody>
-      </table>
+      <h2>${symbol} – ${name}</h2>
+      <div class="metrics">
+        <div class="metric"><strong>Aktueller Kurs</strong>${price?.toFixed(2) ?? "–"} ${currency}</div>
+        <div class="metric"><strong>Börsenkapitalisierung</strong>${marketCap}</div>
+        <div class="metric"><strong>KGV (TTM)</strong>${pe}</div>
+        <div class="metric"><strong>KBV</strong>${pb}</div>
+      </div>
     `;
   } catch (err) {
-    el.innerHTML = `<h2>${symbol}</h2><p class="error">Fehler beim Laden: ${err.message}. CORS-Proxy oder Yahoo-Endpoint temporär nicht erreichbar.</p>`;
+    el.innerHTML = `<h2>${symbol}</h2><p class="error">Fehler: ${err.message}</p>`;
   }
 }
 
