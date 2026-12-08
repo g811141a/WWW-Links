@@ -295,92 +295,192 @@
         .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
         /* =========================================================
-           iPhone Layout (max-width: 600px)
+           iPhone Layout (max-width: 600px) – komplett neu
            ========================================================= */
         @media (max-width: 600px) {
-            body { margin: 0.5rem auto; padding: 0 0.5rem; font-size: 0.95rem; }
-            .card { padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
-            h1 { font-size: 1.3rem; }
+            body { 
+                margin: 0; 
+                padding: 12px 12px 24px 12px; 
+                background: #f2f2f7; 
+                font-size: 15px; 
+            }
+            .card { 
+                padding: 16px; 
+                border-radius: 16px; 
+                margin-bottom: 16px; 
+                box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+                border: 0.5px solid rgba(0,0,0,0.04);
+            }
+            h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+            h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
             
-            /* Inputs gestapelt */
-            .input-row { flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
-            .input-row input[type="text"], .input-row select, #deleteBtn { width: 100%; height: 44px; border-radius: 8px; }
-            input[type="date"], button.calc { width: 100%; height: 44px; font-size: 1rem; margin-bottom: 0.5rem; border-radius: 8px; }
+            /* Inputs */
+            .input-row { flex-direction: column; gap: 8px; margin-bottom: 12px; }
+            .input-row input[type="text"], .input-row select, #deleteBtn { 
+                width: 100%; height: 44px; border-radius: 10px; font-size: 16px;
+                background: #f2f2f7; border: 1px solid transparent;
+            }
+            .input-row input[type="text"]:focus, .input-row select:focus { border-color: #007aff; background: #fff; outline: none; }
+            #deleteBtn { background: #fff; border: 1px solid #ff3b30; color: #ff3b30; }
+            #deleteBtn .lucide { color: #ff3b30; }
             
-            /* Ergebnisboxen */
-            .result { padding: 0.75rem; }
-            .result-item { flex-direction: column; align-items: flex-start; padding: 0.5rem 0; gap: 0.1rem; }
-            .result-value { text-align: left; font-size: 1.05rem; width: 100%; }
-            .result-label { font-size: 0.85rem; color: #6c757d; }
-            .info-box { padding: 0.4rem 0.6rem; }
+            input[type="date"] { 
+                width: 100%; height: 44px; border-radius: 10px; font-size: 16px; 
+                background: #f2f2f7; border: 1px solid transparent; margin-bottom: 12px;
+            }
+            button.calc { 
+                width: 100%; height: 48px; font-size: 17px; font-weight: 600; 
+                border-radius: 12px; background: #007aff; border: none;
+            }
+            
+            /* Ergebniszeilen (Kompakt) */
+            .result { padding: 12px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.04); background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+            .result-item { 
+                flex-direction: row; align-items: baseline; justify-content: space-between;
+                padding: 8px 0; border-bottom: 0.5px solid #e5e5ea; gap: 8px;
+            }
+            .result-item:last-child { border-bottom: none; }
+            .result-label { 
+                font-size: 13px; color: #8e8e93; font-weight: 400; 
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            }
+            .result-value { 
+                font-size: 15px; font-weight: 600; color: #000; text-align: right; 
+                margin-left: auto; flex-shrink: 0;
+            }
+            
+            /* Info-Boxen (leicht abgehoben) */
+            .info-box { 
+                background: #f9f9fb; border: 0.5px solid rgba(0,0,0,0.06); 
+                border-radius: 12px; padding: 6px 12px; margin-top: 12px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+            }
+            .info-box .result-item { border-bottom: 0.5px solid #e5e5ea; }
             
             /* Chart Toolbar */
-            .chart-toolbar { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+            .chart-toolbar { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; }
             .chart-toolbar-left { width: 100%; }
-            .chart-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
-            .chart-controls button { justify-content: center; padding: 0.5rem; font-size: 0.85rem; border-radius: 8px; }
             
-            /* Orange Bubble */
-            .chart-tooltip-bubble { 
-                margin-left: 0; width: 100%; text-align: left; padding: 0.6rem; 
-                font-size: 0.85rem; box-sizing: border-box; border-radius: 8px;
+            /* Segmented Control für Buttons */
+            .chart-controls { 
+                display: flex; background: #e3e3e8; border-radius: 10px; padding: 2px; width: 100%; gap: 2px; 
             }
-            .chart-tooltip-bubble .tb-content { flex-direction: column; align-items: flex-start; white-space: normal; gap: 0.4rem; }
-            .chart-tooltip-bubble .tb-basic, .chart-tooltip-bubble .tb-ratios { white-space: normal; flex-wrap: wrap; gap: 0.3rem; }
-            .chart-tooltip-bubble .tb-sep { display: none; } 
-            .chart-tooltip-bubble .tb-price { font-size: 1rem; }
-            .chart-tooltip-bubble .tb-ratio { margin-right: 0.5rem; }
+            .chart-controls button { 
+                flex: 1; border: none; background: transparent; padding: 8px; 
+                border-radius: 8px; color: #000; font-weight: 500; font-size: 13px;
+                justify-content: center; transition: background 0.15s;
+            }
+            .chart-controls button.active { 
+                background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+            }
+            .chart-controls button .lucide { width: 16px; height: 16px; }
+            
+            /* Orange Infobox (volle Breite) */
+            .chart-tooltip-bubble { 
+                width: 100%; margin-left: 0; padding: 10px 12px; font-size: 13px;
+                border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #ffcc00;
+            }
+            .chart-tooltip-bubble .tb-content { 
+                flex-direction: column; align-items: flex-start; white-space: normal; gap: 6px; 
+            }
+            .chart-tooltip-bubble .tb-basic, .chart-tooltip-bubble .tb-ratios { 
+                white-space: normal; flex-wrap: wrap; align-items: baseline; gap: 6px;
+            }
+            .chart-tooltip-bubble .tb-sep { display: none; }
+            .chart-tooltip-bubble .tb-price { font-size: 16px; font-weight: 700; }
+            .chart-tooltip-bubble .tb-ratio { margin-right: 8px; }
+            .chart-tooltip-bubble .tb-ratio .info-icon { width: 18px; height: 18px; margin-left: 4px; }
             
             /* Chart Slider */
-            .chart-slider-wrap { flex-direction: row; gap: 0.5rem; }
-            .chart-slider-wrap .slider-date { min-width: 70px; font-size: 0.8rem; }
+            .chart-slider-wrap { flex-direction: row; gap: 8px; margin-top: 12px; }
+            .chart-slider-wrap .slider-date { min-width: 72px; font-size: 13px; font-weight: 500; }
+            .chart-slider-wrap input[type="range"] { height: 6px; }
+            .chart-slider-wrap input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; }
             
-            /* Ticker Tabelle -> Karten-Layout */
+            /* Ticker Tabelle -> List-Cards */
             .manage-table thead { display: none; }
-            .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
+            .manage-table, .manage-table tbody, .manage-table tr { display: block; width: 100%; }
             
-            .manage-table tr {
-                border: 1px solid #dee2e6; border-radius: 10px; padding: 0.8rem; margin-bottom: 0.8rem; 
-                background: #fff; display: flex; flex-direction: column; gap: 0.6rem;
-                box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            .manage-table tr { 
+                display: grid;
+                grid-template-columns: 1fr auto;
+                grid-template-areas: 
+                    "name actions"
+                    "ticker actions"
+                    "date date"
+                    "smaD smaW";
+                gap: 4px 8px;
+                background: #fff; border-radius: 12px; padding: 12px;
+                margin-bottom: 8px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02);
+                border: 0.5px solid rgba(0,0,0,0.04);
             }
             
-            .manage-table td { border-bottom: none; padding: 0; display: flex; justify-content: space-between; align-items: center; }
-            .manage-table td::before { content: attr(data-label); font-size: 0.8rem; color: #6c757d; font-weight: 600; flex-shrink: 0; margin-right: 0.5rem; }
+            .manage-table td { border: none; padding: 0; display: block; }
+            .manage-table td::before { display: none; }
             
-            /* Name & Ticker */
-            .manage-table td.col-name { display: block; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-bottom: 0.2rem; }
-            .manage-table td.col-name::before { display: none; }
-            .manage-table td.col-name input { font-size: 1.1rem; font-weight: 700; color: #212529; padding: 0; border: none; background: transparent; text-align: left; width: 100%; }
+            /* Name */
+            .manage-table td:nth-child(1) { grid-area: name; }
+            .manage-table td:nth-child(1) input { 
+                font-size: 16px; font-weight: 700; color: #000; padding: 0; 
+                border: none; background: transparent; text-align: left; width: 100%; 
+            }
             
-            .manage-table td.col-ticker { display: block; padding-bottom: 0.5rem; border-bottom: 1px solid #eee; }
-            .manage-table td.col-ticker::before { display: none; }
-            .manage-table td.col-ticker input { font-size: 0.95rem; font-weight: 600; color: #0d6efd; padding: 0; border: none; background: transparent; text-align: left; width: 100%; }
+            /* Ticker */
+            .manage-table td:nth-child(2) { grid-area: ticker; }
+            .manage-table td:nth-child(2) input { 
+                font-size: 14px; font-weight: 600; color: #007aff; padding: 0; 
+                border: none; background: transparent; text-align: left; width: 100%; 
+            }
             
-            /* Datum und SMA */
-            .manage-table td.col-date, .manage-table td.col-sma { padding: 0.2rem 0; }
-            .manage-table td.col-date input { border: none; background: transparent; text-align: right; font-size: 0.9rem; padding: 0; width: auto; }
-            .manage-table td.col-sma .sma-val { font-size: 0.9rem; }
+            /* Actions (Oben rechts) */
+            .manage-table td:nth-child(6) { grid-area: actions; align-self: start; }
+            .manage-table td .cell-actions { display: flex; gap: 6px; justify-content: flex-end; }
+            .manage-table td .cell-actions button { 
+                width: 32px; height: 32px; padding: 0; border-radius: 8px; 
+                background: #f2f2f7; border: none; color: #007aff;
+            }
+            .manage-table td .cell-actions button.save { color: #34c759; }
+            .manage-table td .cell-actions button.save.dirty { background: #34c759; color: #fff; }
+            .manage-table td .cell-actions button.del { color: #ff3b30; }
             
-            /* Aktionen */
-            .manage-table td.col-actions { border-top: 1px solid #eee; padding-top: 0.6rem; margin-top: 0.2rem; display: block; }
-            .manage-table td.col-actions::before { display: none; }
-            .manage-table td .cell-actions { display: flex; gap: 0.5rem; justify-content: space-between; width: 100%; }
-            .manage-table td .cell-actions button { flex: 1; padding: 0.6rem; font-size: 0.9rem; justify-content: center; border-radius: 6px; }
+            /* Datum (volle Breite, kompakt) */
+            .manage-table td:nth-child(3) { grid-area: date; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+            .manage-table td:nth-child(3)::before { content: "Kaufdatum"; font-size: 13px; color: #8e8e93; }
+            .manage-table td:nth-child(3) input { 
+                border: none; background: #f2f2f7; border-radius: 6px; padding: 4px 8px; 
+                font-size: 14px; width: auto; text-align: left;
+            }
             
-            /* Neue Einträge */
-            .new-entry-grid { display: flex; flex-direction: column; gap: 0.8rem; }
-            .new-entry-grid .new-label { display: block; font-size: 0.85rem; color: #495057; margin-bottom: 0.2rem; }
-            .new-entry-grid input { padding: 0.6rem; font-size: 0.95rem; border-radius: 6px; }
-            .new-entry-grid .new-actions { margin-top: 0.5rem; }
-            .new-entry-grid .new-actions button { width: 100%; padding: 0.8rem; font-size: 1rem; border-radius: 6px; }
+            /* SMA (Nebeneinander) */
+            .manage-table td:nth-child(4) { grid-area: smaD; display: flex; justify-content: flex-start; }
+            .manage-table td:nth-child(5) { grid-area: smaW; display: flex; justify-content: flex-end; }
+            .manage-table td:nth-child(4)::before { content: "200T: "; font-size: 12px; color: #8e8e93; margin-right: 4px; }
+            .manage-table td:nth-child(5)::before { content: "200W: "; font-size: 12px; color: #8e8e93; margin-right: 4px; }
+            .sma-val { font-size: 14px; }
             
+            /* Neue Einträge erfassen */
+            .new-entry-box { padding: 16px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.04); background: #f9f9fb; margin-top: 16px; box-shadow: none; }
+            .new-entry-box .entry-hint { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #000; }
+            .new-entry-grid { display: flex; flex-direction: column; gap: 12px; }
+            .new-entry-grid .new-label { display: block; font-size: 13px; color: #8e8e93; margin-bottom: 4px; }
+            .new-entry-grid input { 
+                padding: 12px; font-size: 16px; border-radius: 10px; 
+                background: #fff; border: 0.5px solid rgba(0,0,0,0.1);
+            }
+            .new-entry-grid .new-actions { margin-top: 4px; }
+            .new-entry-grid .new-actions button { 
+                width: 100%; height: 44px; padding: 0; font-size: 17px; border-radius: 10px;
+                background: #34c759; color: #fff; border: none;
+            }
+            .new-entry-grid .new-actions button .lucide { width: 20px; height: 20px; stroke-width: 3px; color: #fff; }
+
             /* Modal */
-            .modal-box { max-height: 90vh; width: 95%; margin: 0 auto; border-radius: 10px; }
-            .modal-header { padding: 1rem; }
-            .modal-header h3 { font-size: 1.1rem; }
-            .modal-body { padding: 1rem; font-size: 0.9rem; }
-            .modal-close { top: 0.8rem; right: 0.8rem; }
+            .modal-box { max-height: 90vh; width: 95%; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+            .modal-header { padding: 16px; border-bottom: 0.5px solid #e5e5ea; }
+            .modal-header h3 { font-size: 17px; font-weight: 600; }
+            .modal-body { padding: 16px; font-size: 14px; }
+            .modal-close { width: 32px; height: 32px; background: #f2f2f7; }
         }
     </style>
 </head>
@@ -497,8 +597,8 @@
     const modalTitle = document.getElementById('modalTitle');
     const modalContent = document.getElementById('modalContent');
 
-    const HISTORY_KEY = 'drawdown_history_v19';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v19';
+    const HISTORY_KEY = 'drawdown_history_v20'; // Neuer Key für frische Config
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v20';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -674,16 +774,9 @@
         modalTitle.textContent = r.title;
         modalContent.innerHTML = r.html;
         
-        // 1. Scroll-Position VOR dem Sichtbarwerden auf 0 setzen
         modalContent.scrollTop = 0;
-        
-        // 2. Modal anzeigen
         infoModal.classList.add('visible');
-        
-        // 3. Safari/iOS Fix: Nach dem Reflow nochmals auf 0 setzen
-        requestAnimationFrame(() => {
-            modalContent.scrollTop = 0;
-        });
+        requestAnimationFrame(() => { modalContent.scrollTop = 0; });
         
         if (window.lucide) lucide.createIcons();
     }
