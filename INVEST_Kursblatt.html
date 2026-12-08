@@ -1,6 +1,3 @@
-Hier ist die aktualisierte Seite. Ich habe das Icon für das Löschen in der Ticker-Tabelle von einem x auf das trash-2 (Mistkübel) Icon geändert, sodass es nun einheitlich mit der Löschen-Schaltfläche oben bei der Tickerauswahl ist.
-
-```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -627,6 +624,10 @@ Hier ist die aktualisierte Seite. Ich habe das Icon für das Löschen in der Tic
         
         modalTitle.textContent = r.title;
         modalContent.innerHTML = r.html;
+        
+        // Scroll-Position auf Anfang setzen, damit das Popup immer oben startet
+        modalContent.scrollTop = 0;
+        
         infoModal.classList.add('visible');
         if (window.lucide) lucide.createIcons();
     }
@@ -927,7 +928,6 @@ Hier ist die aktualisierte Seite. Ich habe das Icon für das Löschen in der Tic
             actions.appendChild(saveBtn);
             const delBtn = document.createElement('button');
             delBtn.type = 'button'; delBtn.className = 'del'; delBtn.title = 'Löschen';
-            // Geändert von "x" zu "trash-2"
             delBtn.innerHTML = '<i data-lucide="trash-2"></i>';
             delBtn.addEventListener('click', () => handleDeleteRow(entry.symbol));
             actions.appendChild(delBtn);
@@ -1626,4 +1626,3 @@ Hier ist die aktualisierte Seite. Ich habe das Icon für das Löschen in der Tic
 
 </body>
 </html>
-```
