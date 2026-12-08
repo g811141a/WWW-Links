@@ -107,9 +107,7 @@
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
-            pointer-events: auto;
         }
-        .chart-caption { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; }
         .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .chart-legend .legend-item { display: flex; align-items: center; gap: 0.2rem; }
         .chart-legend .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
@@ -137,13 +135,9 @@
         .chart-slider-wrap input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #0d6efd;
-            border: 2px solid #fff;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-            cursor: grab;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #0d6efd; border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
         }
         .chart-slider-wrap input[type="range"]::-moz-range-thumb {
             width: 16px; height: 16px; border-radius: 50%;
@@ -159,31 +153,57 @@
         .week-range-bar { position: relative; width: 60px; height: 8px; background: #dee2e6; border-radius: 4px; flex-shrink: 0; }
         .week-range-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: #dc3545; border-radius: 1px; transform: translateX(-50%); }
 
-        /* Tabelle: saubere Ausrichtung für SMA-Spalten */
-        .manage-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; table-layout: fixed; }
-        .manage-table th, .manage-table td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; vertical-align: middle; }
-        .manage-table th { color: #495057; font-weight: 600; font-size: 0.75rem; border-bottom: 2px solid #dee2e6; white-space: nowrap; }
-        .manage-table th.col-name, .manage-table td[data-label="Name"] { text-align: left; width: 26%; }
-        .manage-table th.col-ticker, .manage-table td[data-label="Ticker"] { text-align: left; width: 16%; }
-        .manage-table th.col-date, .manage-table td[data-label="Kaufdatum"] { text-align: center; width: 17%; }
-        .manage-table th.col-sma200d, .manage-table td[data-label="200 Tage"] { text-align: right; width: 12%; padding-right: 0.6rem; }
-        .manage-table th.col-sma200w, .manage-table td[data-label="200 Wochen"] { text-align: right; width: 13%; padding-right: 0.6rem; }
-        .manage-table th.col-actions, .manage-table td[data-label="Aktion"] { text-align: center; width: 16%; }
+        /* ---------- Tabelle: saubere, feste Spaltenausrichtung ---------- */
+        .manage-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            table-layout: fixed;
+        }
+        .manage-table th,
+        .manage-table td {
+            padding: 0.4rem 0.35rem;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        .manage-table th {
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.75rem;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+        }
+
+        /* Ausrichtung Header + Zellen identisch */
+        .manage-table th.col-name,
+        .manage-table td.col-name { text-align: left; }
+        .manage-table th.col-ticker,
+        .manage-table td.col-ticker { text-align: left; }
+        .manage-table th.col-date,
+        .manage-table td.col-date { text-align: center; }
+        .manage-table th.col-sma,
+        .manage-table td.col-sma { text-align: right; padding-right: 0.7rem; }
+        .manage-table th.col-actions,
+        .manage-table td.col-actions { text-align: center; }
 
         .manage-table td input {
-            width: 100%; min-width: 0; padding: 0.3rem 0.25rem; border: 1px solid #ccc; border-radius: 4px;
+            width: 100%; min-width: 0; padding: 0.3rem 0.3rem;
+            border: 1px solid #ccc; border-radius: 4px;
             font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
         }
         .manage-table td input[type="text"] { text-align: left; }
         .manage-table td input[type="date"] {
-            display: inline-block; margin: 0; padding: 0.3rem 0.25rem;
+            display: inline-block; margin: 0; padding: 0.3rem 0.3rem;
             text-align: center; -webkit-appearance: none; appearance: none;
             background: #fff; color: #212529; vertical-align: middle;
         }
         .manage-table td input[type="date"]::-webkit-date-and-time-value,
         .manage-table td input[type="date"]::-webkit-datetime-edit { text-align: center; }
         .manage-table td input[readonly] { background: #f1f3f5; color: #6c757d; }
-        .manage-table td .cell-actions { display: flex; gap: 0.2rem; justify-content: center; }
+
+        .manage-table td .cell-actions {
+            display: flex; gap: 0.2rem; justify-content: center;
+        }
         .manage-table td .cell-actions button {
             border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.22rem 0.35rem;
             font-size: 0.8rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
@@ -195,18 +215,37 @@
         .manage-table td .cell-actions button.del:hover { background: #dc3545; }
         .manage-table td .cell-actions button.del:hover .lucide { color: #fff; }
 
-        .sma-cell { display: inline-flex; align-items: center; gap: 0.15rem; font-weight: 600; font-size: 0.8rem; white-space: nowrap; justify-content: flex-end; width: 100%; }
-        .sma-cell .lucide { width: 12px; height: 12px; stroke-width: 2.5px; flex-shrink: 0; }
-        .sma-cell.pos { color: #198754; }
-        .sma-cell.neg { color: #dc3545; }
-        .sma-cell.na { color: #adb5bd; font-weight: 400; }
+        /* SMA-Wert: reines inline-flex ohne width – wird durch text-align: right der Zelle rechts positioniert */
+        .sma-val {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        .sma-val .lucide { width: 12px; height: 12px; stroke-width: 2.5px; flex-shrink: 0; }
+        .sma-val.pos { color: #198754; }
+        .sma-val.neg { color: #dc3545; }
+        .sma-val.na { color: #adb5bd; font-weight: 400; }
 
+        /* Erfassungszeile: gleiche Breiten wie Tabelle */
         .new-entry-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.3rem 0.5rem; margin-top: 0.75rem; background: #ffffff; }
         .new-entry-box .entry-hint { font-size: 0.78rem; color: #6c757d; margin: 0 0 0.3rem 0; font-weight: 600; }
 
-        .new-entry-grid { display: grid; grid-template-columns: 26% 16% 17% 25%; gap: 0.3rem; align-items: center; }
+        .new-entry-grid {
+            display: grid;
+            /* Name 26% | Ticker 15% | Kaufdatum 17% | Rest (SMA-Spalten + Aktion) 42% */
+            grid-template-columns: 26% 15% 17% 42%;
+            gap: 0.3rem;
+            align-items: center;
+        }
         .new-entry-grid .new-label { display: none; }
-        .new-entry-grid input { width: 100%; min-width: 0; padding: 0.3rem 0.3rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle; }
+        .new-entry-grid input {
+            width: 100%; min-width: 0; padding: 0.3rem 0.3rem;
+            border: 1px solid #ccc; border-radius: 4px; font-size: 0.85rem;
+            margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
+        }
         .new-entry-grid input[type="text"] { text-align: left; }
         .new-entry-grid input[type="date"] {
             display: inline-block; margin: 0; padding: 0.3rem 0.3rem;
@@ -217,7 +256,10 @@
         .new-entry-grid input[type="date"]::-webkit-datetime-edit { text-align: center; }
         .new-entry-grid input[readonly] { background: #f1f3f5; color: #6c757d; }
         .new-entry-grid .new-actions { display: flex; gap: 0.25rem; justify-content: center; }
-        .new-entry-grid .new-actions button { border: 1px solid #198754; background: #fff; border-radius: 4px; padding: 0.25rem 0.5rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .new-entry-grid .new-actions button {
+            border: 1px solid #198754; background: #fff; border-radius: 4px; padding: 0.25rem 0.5rem;
+            cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
+        }
         .new-entry-grid .new-actions button:hover { background: #198754; }
         .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
@@ -244,23 +286,28 @@
             .chart-controls button { width: 100%; justify-content: center; }
             .chart-slider-wrap .slider-date { min-width: 60px; font-size: 0.7rem; }
 
+            /* Karten-Layout */
             .manage-table thead { display: none; }
             .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
             .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.4rem; margin-bottom: 0.5rem; background: #fff; }
-            .manage-table td { border-bottom: none; padding: 0.25rem 0; }
+            .manage-table td { border-bottom: none; padding: 0.25rem 0; text-align: left; }
             .manage-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-align: left; }
-            .manage-table td[data-label="Kaufdatum"]::before, .manage-table td[data-label="Aktion"]::before,
-            .manage-table td[data-label="200 Tage"]::before, .manage-table td[data-label="200 Wochen"]::before { text-align: center; }
+            .manage-table td.col-date,
+            .manage-table td.col-sma,
+            .manage-table td.col-actions { text-align: left; padding-right: 0; }
+            .manage-table td.col-date::before,
+            .manage-table td.col-sma::before,
+            .manage-table td.col-actions::before { text-align: left; }
             .manage-table td input[type="text"] { text-align: left; }
             .manage-table td input[type="date"] { text-align: center; }
-            .manage-table td .cell-actions { justify-content: center; }
+            .manage-table td .cell-actions { justify-content: flex-start; }
             .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; }
-            .sma-cell { font-size: 0.9rem; justify-content: flex-start; }
+            .sma-val { font-size: 0.9rem; }
 
             .new-entry-grid { grid-template-columns: 1fr; }
             .new-entry-grid .new-label { display: block; text-align: left; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; }
             .new-entry-grid input[type="date"] { text-align: center; }
-            .new-entry-grid .new-actions { justify-content: center; }
+            .new-entry-grid .new-actions { justify-content: flex-start; }
         }
     </style>
 </head>
@@ -294,13 +341,21 @@
     <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt. Die Spalten „200 Tage“ und „200 Wochen“ zeigen die prozentuale Abweichung des aktuellen Kurses vom jeweiligen Durchschnitt.</p>
 
     <table class="manage-table" id="manageTable">
+        <colgroup>
+            <col style="width: 26%">
+            <col style="width: 15%">
+            <col style="width: 17%">
+            <col style="width: 13%">
+            <col style="width: 13%">
+            <col style="width: 16%">
+        </colgroup>
         <thead>
             <tr>
                 <th class="col-name">Name</th>
                 <th class="col-ticker">Ticker</th>
                 <th class="col-date">Kaufdatum</th>
-                <th class="col-sma200d">200 Tage</th>
-                <th class="col-sma200w">200 Wochen</th>
+                <th class="col-sma">200 Tage</th>
+                <th class="col-sma">200 Wochen</th>
                 <th class="col-actions">Aktion</th>
             </tr>
         </thead>
@@ -353,8 +408,8 @@
     const newDate = document.getElementById('newDate');
     const newSaveBtn = document.getElementById('newSaveBtn');
 
-    const HISTORY_KEY = 'drawdown_history_v9';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v9';
+    const HISTORY_KEY = 'drawdown_history_v10';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v10';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -587,40 +642,63 @@
             const tr = document.createElement('tr');
             tr.dataset.symbol = entry.symbol;
 
-            const tdName = document.createElement('td'); tdName.dataset.label = 'Name';
-            const nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.value = entry.name || entry.symbol; nameInput.readOnly = true;
+            const tdName = document.createElement('td');
+            tdName.className = 'col-name';
+            tdName.dataset.label = 'Name';
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = entry.name || entry.symbol;
+            nameInput.readOnly = true;
             tdName.appendChild(nameInput);
 
-            const tdTicker = document.createElement('td'); tdTicker.dataset.label = 'Ticker';
-            const tickerInput = document.createElement('input'); tickerInput.type = 'text'; tickerInput.value = entry.symbol;
+            const tdTicker = document.createElement('td');
+            tdTicker.className = 'col-ticker';
+            tdTicker.dataset.label = 'Ticker';
+            const tickerInput = document.createElement('input');
+            tickerInput.type = 'text';
+            tickerInput.value = entry.symbol;
             tdTicker.appendChild(tickerInput);
 
-            const tdDate = document.createElement('td'); tdDate.dataset.label = 'Kaufdatum';
-            const dateInputEl = document.createElement('input'); dateInputEl.type = 'date'; dateInputEl.value = entry.buyDate || '';
+            const tdDate = document.createElement('td');
+            tdDate.className = 'col-date';
+            tdDate.dataset.label = 'Kaufdatum';
+            const dateInputEl = document.createElement('input');
+            dateInputEl.type = 'date';
+            dateInputEl.value = entry.buyDate || '';
             tdDate.appendChild(dateInputEl);
 
-            const tdSmaD = document.createElement('td'); tdSmaD.dataset.label = '200 Tage';
-            tdSmaD.className = 'sma-cell na';
-            tdSmaD.textContent = '–';
+            const tdSmaD = document.createElement('td');
+            tdSmaD.className = 'col-sma';
+            tdSmaD.dataset.label = '200 Tage';
+            tdSmaD.innerHTML = '<span class="sma-val na">–</span>';
 
-            const tdSmaW = document.createElement('td'); tdSmaW.dataset.label = '200 Wochen';
-            tdSmaW.className = 'sma-cell na';
-            tdSmaW.textContent = '–';
+            const tdSmaW = document.createElement('td');
+            tdSmaW.className = 'col-sma';
+            tdSmaW.dataset.label = '200 Wochen';
+            tdSmaW.innerHTML = '<span class="sma-val na">–</span>';
 
-            const tdActions = document.createElement('td'); tdActions.dataset.label = 'Aktion';
-            const actions = document.createElement('div'); actions.className = 'cell-actions';
-            const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'save'; saveBtn.title = 'Speichern';
+            const tdActions = document.createElement('td');
+            tdActions.className = 'col-actions';
+            tdActions.dataset.label = 'Aktion';
+            const actions = document.createElement('div');
+            actions.className = 'cell-actions';
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button'; saveBtn.className = 'save'; saveBtn.title = 'Speichern';
             saveBtn.innerHTML = '<i data-lucide="check"></i>';
             saveBtn.addEventListener('click', () => handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value));
             actions.appendChild(saveBtn);
-            const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'del'; delBtn.title = 'Löschen';
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button'; delBtn.className = 'del'; delBtn.title = 'Löschen';
             delBtn.innerHTML = '<i data-lucide="x"></i>';
             delBtn.addEventListener('click', () => handleDeleteRow(entry.symbol));
             actions.appendChild(delBtn);
             tdActions.appendChild(actions);
 
-            tr.appendChild(tdName); tr.appendChild(tdTicker); tr.appendChild(tdDate);
-            tr.appendChild(tdSmaD); tr.appendChild(tdSmaW);
+            tr.appendChild(tdName);
+            tr.appendChild(tdTicker);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdSmaD);
+            tr.appendChild(tdSmaW);
             tr.appendChild(tdActions);
             manageTableBody.appendChild(tr);
         }
@@ -732,52 +810,33 @@
         return json.chart.result[0];
     }
 
-    // Fundamentaldaten von Quotelinks (SEC EDGAR) – nur US-Ticker
     async function fetchQuotelinksFundamentals(symbol, currentPrice) {
-        // Nur US-Ticker (keine .XX-Suffixe, keine ^, keine =X, keine Futures)
-        if (/[.\^=]/.test(symbol) || symbol.endsWith('=F') || symbol.endsWith('=X')) {
-            return { pe: null, pb: null, mcap: null };
-        }
+        if (/[.\^=]/.test(symbol)) return { pe: null, pb: null, mcap: null };
         try {
             const [companyResp, finResp] = await Promise.all([
                 fetch(`${QUOTELINKS_BASE}/company/${encodeURIComponent(symbol)}`),
                 fetch(`${QUOTELINKS_BASE}/financials/${encodeURIComponent(symbol)}?period=ttm`)
             ]);
-
             if (!companyResp.ok || !finResp.ok) return { pe: null, pb: null, mcap: null };
-
             const company = await companyResp.json();
             const finData = await finResp.json();
-
             const sharesObj = company.shares_outstanding;
             const shares = sharesObj && sharesObj.value != null ? sharesObj.value : null;
-
             let eps = null, equity = null;
             if (finData.periods && finData.periods.length > 0) {
                 const latest = finData.periods[0];
                 eps = latest.eps_diluted != null ? latest.eps_diluted : null;
                 equity = latest.equity != null ? latest.equity : null;
-                if (shares == null && latest.shares_outstanding != null) {
-                    // shares aus financials als Fallback
-                }
             }
-
             let mcap = null, pe = null, pb = null;
-            if (shares != null && currentPrice != null) {
-                mcap = shares * currentPrice;
-            }
-            if (eps != null && eps > 0 && currentPrice != null) {
-                pe = currentPrice / eps;
-            }
+            if (shares != null && currentPrice != null) mcap = shares * currentPrice;
+            if (eps != null && eps > 0 && currentPrice != null) pe = currentPrice / eps;
             if (equity != null && shares != null && shares > 0 && currentPrice != null) {
                 const bookValuePerShare = equity / shares;
                 if (bookValuePerShare > 0) pb = currentPrice / bookValuePerShare;
             }
-
             return { pe, pb, mcap };
-        } catch (e) {
-            return { pe: null, pb: null, mcap: null };
-        }
+        } catch (e) { return { pe: null, pb: null, mcap: null }; }
     }
 
     async function fetchAthHistory(symbol) {
@@ -865,24 +924,22 @@
                 renderSMACell(tdSmaD, null);
                 renderSMACell(tdSmaW, null);
             }
-
             await new Promise(r => setTimeout(r, 200));
         }
         if (window.lucide) lucide.createIcons();
     }
 
     function renderSMACell(td, pct) {
-        td.innerHTML = '';
         if (pct == null || isNaN(pct)) {
-            td.className = 'sma-cell na';
-            td.textContent = '–';
+            td.innerHTML = '<span class="sma-val na">–</span>';
             return;
         }
         const rounded = Math.round(pct);
         const isPos = rounded >= 0;
-        td.className = 'sma-cell ' + (isPos ? 'pos' : 'neg');
+        const cls = isPos ? 'pos' : 'neg';
         const iconName = isPos ? 'arrow-up' : 'arrow-down';
-        td.innerHTML = `<span>${rounded > 0 ? '+' : ''}${rounded} %</span><i data-lucide="${iconName}"></i>`;
+        const sign = rounded > 0 ? '+' : '';
+        td.innerHTML = `<span class="sma-val ${cls}">${sign}${rounded} % <i data-lucide="${iconName}"></i></span>`;
     }
 
     let chartState = {
@@ -999,15 +1056,12 @@
         const slider = document.getElementById('chartSlider');
         const sliderDate = document.getElementById('chartSliderDate');
         if (!slider || !sliderDate) return;
-
         const startTs = chartState.chartStartTs != null ? chartState.chartStartTs : points[0].ts;
         const filtered = points.filter(p => p.ts >= startTs);
         const data = filtered.length >= 2 ? filtered : points;
-
         slider.min = 0;
         slider.max = data.length - 1;
         slider.value = data.length - 1;
-
         function updateFromSlider() {
             const idx = parseInt(slider.value, 10);
             const p = data[Math.min(idx, data.length - 1)];
@@ -1030,7 +1084,6 @@
                 sliderTs: chartState.sliderTs
             });
         }
-
         slider.oninput = updateFromSlider;
         updateFromSlider();
     }
