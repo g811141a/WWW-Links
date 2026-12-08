@@ -111,12 +111,14 @@
         .modal-close:hover { background: #e0e0e0; }
         .modal-close .lucide { width: 16px; height: 16px; }
 
-        /* Chart-Toolbar: Buttons links, Bubble rechts – Toolbar bricht nicht um */
+        /* Chart-Toolbar */
         .chart-toolbar {
             display: flex; align-items: center; justify-content: space-between;
             gap: 0.5rem; flex-wrap: nowrap; margin-top: 0.5rem; min-height: 34px;
         }
         .chart-toolbar-left { display: flex; gap: 0.5rem; flex-shrink: 0; }
+        
+        /* Die orange Infobox: kompakt, kein Leerraum */
         .chart-tooltip-bubble {
             display: none;
             background: #fff3cd;
@@ -127,11 +129,10 @@
             font-weight: 600;
             color: #000000;
             line-height: 1.3;
-            flex: 1 1 auto;
-            min-width: 0;
-            margin-left: 0.5rem;
+            margin-left: auto; /* nach rechts schieben */
             cursor: default;
-            text-align: right;
+            flex: 0 1 auto;
+            width: max-content;
         }
         .chart-tooltip-bubble.visible { display: inline-block; }
         .chart-tooltip-bubble .tb-content {
@@ -302,7 +303,7 @@
             .info-box { padding: 0.25rem 0.4rem; }
             .chart-toolbar { flex-direction: column; align-items: stretch; flex-wrap: wrap; }
             .chart-toolbar-left { flex-direction: column; }
-            .chart-tooltip-bubble { margin-left: 0; text-align: left; }
+            .chart-tooltip-bubble { margin-left: 0; text-align: left; width: auto; }
             .chart-controls { flex-direction: column; }
             .chart-controls button { width: 100%; justify-content: center; }
             .chart-slider-wrap .slider-date { min-width: 60px; font-size: 0.7rem; }
@@ -435,8 +436,8 @@
     const modalClose = document.getElementById('modalClose');
     const modalContent = document.getElementById('modalContent');
 
-    const HISTORY_KEY = 'drawdown_history_v17';
-    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v17';
+    const HISTORY_KEY = 'drawdown_history_v18';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v18';
     const HISTORY_MAX = 50;
 
     const DEFAULT_ENTRIES = [
@@ -478,8 +479,8 @@
             <p>Der Gewinn pro Aktie (Earnings per Share, EPS) ist der auf eine Aktie entfallende Jahresüberschuss des Unternehmens. Bei <em>trailing PE</em> (TTM = trailing twelve months) werden die Gewinne der letzten 12 Monate verwendet.</p>
             <h4>Berechnung mit den aktuellen Werten</h4>`;
         if (curPrice != null && curPe != null && eps != null && eps > 0) {
-            html += `<div class="calc-box">EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
-            html += `<div class="calc-box">KGV = aktueller Kurs / EPS<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(eps)} = ${formatAmount(curPe)}</div>`;
+            html += `<div class="calc-box">Herleitung des aktuellen EPS:<br>EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
+            html += `<div class="calc-box">Überprüfung des aktuellen KGV:<br>KGV = aktueller Kurs / EPS<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(eps)} = ${formatAmount(curPe)}</div>`;
         } else {
             html += `<div class="calc-box">KGV = <strong>-</strong><br><em>Kein sinnvoller Wert berechenbar (keine Fundamentaldaten oder negatives EPS).</em></div>`;
         }
@@ -508,8 +509,8 @@
             <p>Der Buchwert pro Aktie ergibt sich aus dem Eigenkapital des Unternehmens geteilt durch die Anzahl der ausgegebenen Aktien. Das Eigenkapital stammt aus der Bilanz (Buchwert = Anschaffungskosten abzüglich Abschreibungen).</p>
             <h4>Berechnung mit den aktuellen Werten</h4>`;
         if (curPrice != null && curPb != null && bvps != null && bvps > 0) {
-            html += `<div class="calc-box">Buchwert pro Aktie = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
-            html += `<div class="calc-box">KBV = aktueller Kurs / Buchwert pro Aktie<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(bvps)} = ${formatAmount(curPb)}</div>`;
+            html += `<div class="calc-box">Herleitung des aktuellen Buchwerts pro Aktie:<br>Buchwert = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
+            html += `<div class="calc-box">Überprüfung des aktuellen KBV:<br>KBV = aktueller Kurs / Buchwert<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(bvps)} = ${formatAmount(curPb)}</div>`;
         } else {
             html += `<div class="calc-box">KBV = <strong>-</strong><br><em>Kein sinnvoller Wert berechenbar (keine Fundamentaldaten oder negatives Eigenkapital).</em></div>`;
         }
@@ -544,17 +545,14 @@
         }
         html += `<li>Das EPS wird aus dem aktuellen KGV abgeleitet und für alle Tage konstant gehalten (Näherung).</li>`;
         html += `</ul>`;
-        html += `<h4>Formel</h4><p><code>KGV = Kurs am ausgewählten Tag / EPS</code></p>`;
-        html += `<h4>Auflösung der Formel mit den verwendeten Werten</h4>`;
-        if (eps != null && eps > 0 && curPrice != null && curPe != null) {
-            html += `<div class="calc-box">EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
-        }
-        if (selPrice != null && eps != null && eps > 0 && calcPe != null) {
-            html += `<div class="calc-box">KGV = ${formatAmount(selPrice)} / ${formatAmount(eps)} = <strong>${formatAmount(calcPe)}</strong></div>`;
+        html += `<h4>Formel und Auflösung mit den verwendeten Werten</h4>`;
+        if (eps != null && eps > 0 && curPrice != null && curPe != null && selPrice != null && calcPe != null) {
+            html += `<div class="calc-box">1. Herleitung des aktuellen EPS:<br>EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
+            html += `<div class="calc-box">2. Berechnung des KGV am ausgewählten Tag:<br>KGV (Tag) = Kurs am ausgewählten Tag / EPS<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(selPrice)} / ${formatAmount(eps)} = <strong>${formatAmount(calcPe)}</strong></div>`;
         } else {
             html += `<div class="calc-box">KGV = <strong>-</strong> (kein sinnvoller Wert berechenbar)</div>`;
         }
-        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird, ist das Ergebnis eine Näherung. Das tatsächliche historische KGV zum damaligen Zeitpunkt kann abweichen.</p>`;
+        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird und das EPS konstant bleibt, ist das Ergebnis eine Näherung. Das tatsächliche historische KGV zum damaligen Zeitpunkt kann abweichen, wenn sich die Gewinne zwischen damals und heute verändert haben.</p>`;
         return { title: 'KGV – Berechnung im Chart', html };
     }
 
@@ -577,17 +575,14 @@
         }
         html += `<li>Der Buchwert pro Aktie wird aus dem aktuellen KBV abgeleitet und für alle Tage konstant gehalten (Näherung).</li>`;
         html += `</ul>`;
-        html += `<h4>Formel</h4><p><code>KBV = Kurs am ausgewählten Tag / Buchwert pro Aktie</code></p>`;
-        html += `<h4>Auflösung der Formel mit den verwendeten Werten</h4>`;
-        if (bvps != null && bvps > 0 && curPrice != null && curPb != null) {
-            html += `<div class="calc-box">Buchwert pro Aktie = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
-        }
-        if (selPrice != null && bvps != null && bvps > 0 && calcPb != null) {
-            html += `<div class="calc-box">KBV = ${formatAmount(selPrice)} / ${formatAmount(bvps)} = <strong>${formatAmount(calcPb)}</strong></div>`;
+        html += `<h4>Formel und Auflösung mit den verwendeten Werten</h4>`;
+        if (bvps != null && bvps > 0 && curPrice != null && curPb != null && selPrice != null && calcPb != null) {
+            html += `<div class="calc-box">1. Herleitung des aktuellen Buchwerts:<br>Buchwert = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
+            html += `<div class="calc-box">2. Berechnung des KBV am ausgewählten Tag:<br>KBV (Tag) = Kurs am ausgewählten Tag / Buchwert<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(selPrice)} / ${formatAmount(bvps)} = <strong>${formatAmount(calcPb)}</strong></div>`;
         } else {
             html += `<div class="calc-box">KBV = <strong>-</strong> (kein sinnvoller Wert berechenbar)</div>`;
         }
-        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird, ist das Ergebnis eine Näherung. Das tatsächliche historische KBV zum damaligen Zeitpunkt kann abweichen.</p>`;
+        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird und der Buchwert konstant bleibt, ist das Ergebnis eine Näherung. Das tatsächliche historische KBV zum damaligen Zeitpunkt kann abweichen, wenn sich das Eigenkapital zwischen damals und heute verändert hat.</p>`;
         return { title: 'KBV – Berechnung im Chart', html };
     }
 
@@ -618,7 +613,7 @@
         infoModal.classList.add('visible');
         if (window.lucide) lucide.createIcons();
     }
-    // Modal schließt AUSSCHLIESSLICH durch Klick auf das X (kein Overlay-Klick, kein Escape)
+    
     modalClose.addEventListener('click', function() { infoModal.classList.remove('visible'); });
 
     resultBox.addEventListener('click', function(e) {
@@ -894,7 +889,6 @@
             dateInputEl.addEventListener('input', markDirty);
             dateInputEl.addEventListener('change', markDirty);
 
-            // Speichern beim Verlassen des Feldes
             async function handleBlurSave() {
                 if (!saveBtn.classList.contains('dirty')) return;
                 suppressTableRender = true;
@@ -930,8 +924,10 @@
             manageTableBody.appendChild(tr);
         }
         if (window.lucide) lucide.createIcons();
-        populateSMAValues(true);
-        // Fokus wiederherstellen
+        
+        // Lade SMA-Werte leicht verzögert, um sicherzustellen, dass das DOM bereit ist
+        setTimeout(() => populateSMAValues(), 100);
+        
         if (activeSymbol && activeField) {
             const el = manageTableBody.querySelector(`tr[data-symbol="${CSS.escape(activeSymbol)}"] input[data-field="${activeField}"]`);
             if (el) { try { el.focus(); } catch(e) {} }
@@ -994,6 +990,7 @@
             if (ticker.toUpperCase() !== originalSymbol.toUpperCase()) {
                 const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
                 saveHistory(stored);
+                smaCache = {}; // Cache leeren, wenn Ticker geändert wurde
             }
             removeDeletedDefault(ticker.toUpperCase());
             upsertHistoryEntry(ticker, newName, dc.value);
@@ -1180,8 +1177,7 @@
 
     function calcDrawdown(current, ref) { if (!ref || ref <= 0) return null; return ((current - ref) / ref) * 100; }
 
-    async function populateSMAValues(forceReload) {
-        if (forceReload) smaCache = {};
+    async function populateSMAValues() {
         const rows = Array.from(manageTableBody.querySelectorAll('tr'));
         for (const tr of rows) {
             const symbol = tr.dataset.symbol;
@@ -1189,41 +1185,51 @@
             const tdSmaD = tr.querySelector('td[data-label="200 Tage"]');
             const tdSmaW = tr.querySelector('td[data-label="200 Wochen"]');
             if (!tdSmaD || !tdSmaW) continue;
+            
             if (smaCache[symbol]) {
                 renderSMACell(tdSmaD, smaCache[symbol].sma200d);
                 renderSMACell(tdSmaW, smaCache[symbol].sma200w);
                 continue;
             }
+            
             try {
+                // Warte kurz, um Rate-Limits zu vermeiden
+                await new Promise(r => setTimeout(r, 300));
+                
                 const dailyData = await fetchYahooChart(symbol, '2y', '1d');
                 const dailyCloses = (dailyData.indicators.quote[0] || {}).close || [];
                 const dailyTs = dailyData.timestamp || [];
                 const dailyPoints = [];
                 for (let i = 0; i < dailyTs.length; i++) if (dailyCloses[i] != null && dailyCloses[i] > 0) dailyPoints.push({ ts: dailyTs[i], close: dailyCloses[i] });
+                
                 const sma200dArr = calcSMA(dailyPoints, 200);
                 const currentPrice = dailyData.meta.regularMarketPrice;
+                
                 let sma200dPct = null;
                 if (sma200dArr.length > 0 && currentPrice != null && sma200dArr[sma200dArr.length - 1].value > 0) {
                     sma200dPct = ((currentPrice - sma200dArr[sma200dArr.length - 1].value) / sma200dArr[sma200dArr.length - 1].value) * 100;
                 }
+                
                 const weeklyData = await fetchYahooChart(symbol, '10y', '1wk');
                 const weeklyCloses = (weeklyData.indicators.quote[0] || {}).close || [];
                 const weeklyTs = weeklyData.timestamp || [];
                 const weeklyPoints = [];
                 for (let i = 0; i < weeklyTs.length; i++) if (weeklyCloses[i] != null && weeklyCloses[i] > 0) weeklyPoints.push({ ts: weeklyTs[i], close: weeklyCloses[i] });
+                
                 const sma200wArr = calcSMA(weeklyPoints, 200);
                 let sma200wPct = null;
                 if (sma200wArr.length > 0 && currentPrice != null && sma200wArr[sma200wArr.length - 1].value > 0) {
                     sma200wPct = ((currentPrice - sma200wArr[sma200wArr.length - 1].value) / sma200wArr[sma200wArr.length - 1].value) * 100;
                 }
+                
                 smaCache[symbol] = { sma200d: sma200dPct, sma200w: sma200wPct };
                 renderSMACell(tdSmaD, sma200dPct);
                 renderSMACell(tdSmaW, sma200wPct);
             } catch (e) {
+                console.warn('Fehler beim Laden der SMA-Werte für', symbol, e);
                 renderSMACell(tdSmaD, null);
                 renderSMACell(tdSmaW, null);
             }
-            await new Promise(r => setTimeout(r, 200));
         }
         if (window.lucide) lucide.createIcons();
     }
@@ -1338,7 +1344,6 @@
 
     function updateBubbleLayout(bubble) {
         if (!bubble) return;
-        // Prüfen, ob basic und ratios auf einer Zeile stehen
         const basic = bubble.querySelector('.tb-basic');
         const ratios = bubble.querySelector('.tb-ratios');
         if (!basic || !ratios) return;
