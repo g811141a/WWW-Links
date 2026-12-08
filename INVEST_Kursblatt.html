@@ -294,44 +294,93 @@
         .new-entry-grid .new-actions button:hover { background: #198754; }
         .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
-        @media (max-width: 700px) {
-            body { margin: 0.75rem auto; padding: 0 0.4rem; font-size: 0.95rem; }
-            .card { padding: 0.9rem; border-radius: 10px; margin-bottom: 1rem; }
-            h1 { font-size: 1.2rem; }
-            .input-row { flex-direction: column; gap: 0.4rem; }
-            .input-row input[type="text"] { width: 100%; }
-            .input-row select { width: 100%; }
-            .icon-btn { width: 100%; height: 40px; }
-            input[type="date"] { width: 100%; }
-            button.calc { width: 100%; padding: 0.8rem 1rem; }
-            .result { padding: 0.5rem; }
-            .result-item { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.35rem 0; }
-            .result-value { text-align: left; width: 100%; }
-            .result-label { font-size: 0.82rem; }
-            .info-box { padding: 0.25rem 0.4rem; }
-            .chart-toolbar { flex-direction: column; align-items: stretch; flex-wrap: wrap; }
-            .chart-toolbar-left { flex-direction: column; }
-            .chart-tooltip-bubble { margin-left: 0; text-align: left; width: auto; }
-            .chart-controls { flex-direction: column; }
-            .chart-controls button { width: 100%; justify-content: center; }
-            .chart-slider-wrap .slider-date { min-width: 60px; font-size: 0.7rem; }
-
+        /* =========================================================
+           iPhone Layout (max-width: 600px)
+           ========================================================= */
+        @media (max-width: 600px) {
+            body { margin: 0.5rem auto; padding: 0 0.5rem; font-size: 0.95rem; }
+            .card { padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
+            h1 { font-size: 1.3rem; }
+            
+            /* Inputs gestapelt */
+            .input-row { flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
+            .input-row input[type="text"], .input-row select, #deleteBtn { width: 100%; height: 44px; border-radius: 8px; }
+            input[type="date"], button.calc { width: 100%; height: 44px; font-size: 1rem; margin-bottom: 0.5rem; border-radius: 8px; }
+            
+            /* Ergebnisboxen */
+            .result { padding: 0.75rem; }
+            .result-item { flex-direction: column; align-items: flex-start; padding: 0.5rem 0; gap: 0.1rem; }
+            .result-value { text-align: left; font-size: 1.05rem; width: 100%; }
+            .result-label { font-size: 0.85rem; color: #6c757d; }
+            .info-box { padding: 0.4rem 0.6rem; }
+            
+            /* Chart Toolbar */
+            .chart-toolbar { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+            .chart-toolbar-left { width: 100%; }
+            .chart-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+            .chart-controls button { justify-content: center; padding: 0.5rem; font-size: 0.85rem; border-radius: 8px; }
+            
+            /* Orange Bubble */
+            .chart-tooltip-bubble { 
+                margin-left: 0; width: 100%; text-align: left; padding: 0.6rem; 
+                font-size: 0.85rem; box-sizing: border-box; border-radius: 8px;
+            }
+            .chart-tooltip-bubble .tb-content { flex-direction: column; align-items: flex-start; white-space: normal; gap: 0.4rem; }
+            .chart-tooltip-bubble .tb-basic, .chart-tooltip-bubble .tb-ratios { white-space: normal; flex-wrap: wrap; gap: 0.3rem; }
+            .chart-tooltip-bubble .tb-sep { display: none; } 
+            .chart-tooltip-bubble .tb-price { font-size: 1rem; }
+            .chart-tooltip-bubble .tb-ratio { margin-right: 0.5rem; }
+            
+            /* Chart Slider */
+            .chart-slider-wrap { flex-direction: row; gap: 0.5rem; }
+            .chart-slider-wrap .slider-date { min-width: 70px; font-size: 0.8rem; }
+            
+            /* Ticker Tabelle -> Karten-Layout */
             .manage-table thead { display: none; }
             .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
-            .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.4rem; margin-bottom: 0.5rem; background: #fff; }
-            .manage-table td { border-bottom: none; padding: 0.25rem 0; text-align: left; }
-            .manage-table td::before { content: attr(data-label); display: block; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-align: left; }
-            .manage-table td.col-sma, .manage-table td.col-actions { text-align: left; padding-right: 0; }
-            .manage-table td input[type="text"] { text-align: left; }
-            .manage-table td input[type="date"] { text-align: center; }
-            .manage-table td .cell-actions { justify-content: flex-start; }
-            .manage-table td .cell-actions button { padding: 0.45rem 0.6rem; }
-            .sma-val { font-size: 0.9rem; }
-
-            .new-entry-grid { grid-template-columns: 1fr; }
-            .new-entry-grid .new-label { display: block; text-align: left; font-size: 0.72rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; }
-            .new-entry-grid input[type="date"] { text-align: center; }
-            .new-entry-grid .new-actions { justify-content: flex-start; }
+            
+            .manage-table tr {
+                border: 1px solid #dee2e6; border-radius: 10px; padding: 0.8rem; margin-bottom: 0.8rem; 
+                background: #fff; display: flex; flex-direction: column; gap: 0.6rem;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            }
+            
+            .manage-table td { border-bottom: none; padding: 0; display: flex; justify-content: space-between; align-items: center; }
+            .manage-table td::before { content: attr(data-label); font-size: 0.8rem; color: #6c757d; font-weight: 600; flex-shrink: 0; margin-right: 0.5rem; }
+            
+            /* Name & Ticker */
+            .manage-table td.col-name { display: block; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-bottom: 0.2rem; }
+            .manage-table td.col-name::before { display: none; }
+            .manage-table td.col-name input { font-size: 1.1rem; font-weight: 700; color: #212529; padding: 0; border: none; background: transparent; text-align: left; width: 100%; }
+            
+            .manage-table td.col-ticker { display: block; padding-bottom: 0.5rem; border-bottom: 1px solid #eee; }
+            .manage-table td.col-ticker::before { display: none; }
+            .manage-table td.col-ticker input { font-size: 0.95rem; font-weight: 600; color: #0d6efd; padding: 0; border: none; background: transparent; text-align: left; width: 100%; }
+            
+            /* Datum und SMA */
+            .manage-table td.col-date, .manage-table td.col-sma { padding: 0.2rem 0; }
+            .manage-table td.col-date input { border: none; background: transparent; text-align: right; font-size: 0.9rem; padding: 0; width: auto; }
+            .manage-table td.col-sma .sma-val { font-size: 0.9rem; }
+            
+            /* Aktionen */
+            .manage-table td.col-actions { border-top: 1px solid #eee; padding-top: 0.6rem; margin-top: 0.2rem; display: block; }
+            .manage-table td.col-actions::before { display: none; }
+            .manage-table td .cell-actions { display: flex; gap: 0.5rem; justify-content: space-between; width: 100%; }
+            .manage-table td .cell-actions button { flex: 1; padding: 0.6rem; font-size: 0.9rem; justify-content: center; border-radius: 6px; }
+            
+            /* Neue Einträge */
+            .new-entry-grid { display: flex; flex-direction: column; gap: 0.8rem; }
+            .new-entry-grid .new-label { display: block; font-size: 0.85rem; color: #495057; margin-bottom: 0.2rem; }
+            .new-entry-grid input { padding: 0.6rem; font-size: 0.95rem; border-radius: 6px; }
+            .new-entry-grid .new-actions { margin-top: 0.5rem; }
+            .new-entry-grid .new-actions button { width: 100%; padding: 0.8rem; font-size: 1rem; border-radius: 6px; }
+            
+            /* Modal */
+            .modal-box { max-height: 90vh; width: 95%; margin: 0 auto; border-radius: 10px; }
+            .modal-header { padding: 1rem; }
+            .modal-header h3 { font-size: 1.1rem; }
+            .modal-body { padding: 1rem; font-size: 0.9rem; }
+            .modal-close { top: 0.8rem; right: 0.8rem; }
         }
     </style>
 </head>
@@ -625,10 +674,17 @@
         modalTitle.textContent = r.title;
         modalContent.innerHTML = r.html;
         
-        // Scroll-Position auf Anfang setzen, damit das Popup immer oben startet
+        // 1. Scroll-Position VOR dem Sichtbarwerden auf 0 setzen
         modalContent.scrollTop = 0;
         
+        // 2. Modal anzeigen
         infoModal.classList.add('visible');
+        
+        // 3. Safari/iOS Fix: Nach dem Reflow nochmals auf 0 setzen
+        requestAnimationFrame(() => {
+            modalContent.scrollTop = 0;
+        });
+        
         if (window.lucide) lucide.createIcons();
     }
     
