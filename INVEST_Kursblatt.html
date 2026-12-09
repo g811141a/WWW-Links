@@ -10,6 +10,7 @@
         html, body { overflow-x: hidden; max-width: 100vw; }
         body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; background: #f5f7fa; }
 
+        /* --- Bestehendes iPad/Desktop-Layout --- */
         .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1rem; }
         .card:last-of-type { margin-bottom: 0; }
         .result { margin-top: 1rem; margin-bottom: 1rem; padding: 0.75rem; border-radius: 8px; background: #f8f9fa; border: 1px solid #dee2e6; display: none; }
@@ -295,109 +296,114 @@
         .new-entry-grid .new-actions button:hover .lucide { color: #fff; }
 
         /* =========================================================
-           iPhone Layout (max-width: 600px) – komplett neu
+           NEUES iPhone Layout (max-width: 600px) - iOS App Style
            ========================================================= */
         @media (max-width: 600px) {
             body { 
                 margin: 0; 
-                padding: 12px 12px 24px 12px; 
-                background: #f2f2f7; 
-                font-size: 15px; 
-            }
-            .card { 
                 padding: 16px; 
-                border-radius: 16px; 
-                margin-bottom: 16px; 
-                box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
-                border: 0.5px solid rgba(0,0,0,0.04);
+                background: #F2F2F7; /* iOS Standard Grau */
+                font-size: 15px; 
+                -webkit-font-smoothing: antialiased;
             }
-            h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
-            h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
             
-            /* Inputs */
-            .input-row { flex-direction: column; gap: 8px; margin-bottom: 12px; }
-            .input-row input[type="text"], .input-row select, #deleteBtn { 
-                width: 100%; height: 44px; border-radius: 10px; font-size: 16px;
-                background: #f2f2f7; border: 1px solid transparent;
+            /* Karten (Cards) */
+            .card { 
+                padding: 20px; 
+                border-radius: 20px; 
+                margin-bottom: 20px; 
+                box-shadow: 0 4px 16px rgba(0,0,0,0.04), 0 1px 4px rgba(0,0,0,0.02);
+                border: none;
+                background: #fff;
             }
-            .input-row input[type="text"]:focus, .input-row select:focus { border-color: #007aff; background: #fff; outline: none; }
-            #deleteBtn { background: #fff; border: 1px solid #ff3b30; color: #ff3b30; }
-            #deleteBtn .lucide { color: #ff3b30; }
+            
+            h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; color: #000; }
+            h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; color: #000; letter-spacing: -0.3px; }
+            label { font-size: 13px; color: #8E8E93; text-transform: uppercase; font-weight: 600; margin-bottom: 6px; letter-spacing: 0.5px; }
+            
+            /* Inputs (iOS Style) */
+            .input-row { flex-direction: column; gap: 12px; margin-bottom: 16px; }
+            .input-row input[type="text"], .input-row select, #deleteBtn { 
+                width: 100%; height: 50px; border-radius: 12px; font-size: 16px;
+                background: #F2F2F7; border: 1.5px solid transparent; padding: 0 16px;
+                transition: all 0.2s;
+            }
+            .input-row input[type="text"]:focus, .input-row select:focus { 
+                border-color: #007AFF; background: #fff; outline: none; 
+            }
+            #deleteBtn { background: #fff; border: 1px solid #FF3B30; color: #FF3B30; width: 50px; height: 50px; position: absolute; right: 16px; }
             
             input[type="date"] { 
-                width: 100%; height: 44px; border-radius: 10px; font-size: 16px; 
-                background: #f2f2f7; border: 1px solid transparent; margin-bottom: 12px;
+                width: 100%; height: 50px; border-radius: 12px; font-size: 16px; 
+                background: #F2F2F7; border: 1.5px solid transparent; padding: 0 16px; margin-bottom: 16px;
             }
             button.calc { 
-                width: 100%; height: 48px; font-size: 17px; font-weight: 600; 
-                border-radius: 12px; background: #007aff; border: none;
+                width: 100%; height: 54px; font-size: 17px; font-weight: 700; 
+                border-radius: 14px; background: #007AFF; border: none; margin-top: 8px;
+                box-shadow: 0 4px 12px rgba(0,122,255,0.3);
             }
             
-            /* Ergebniszeilen (Kompakt) */
-            .result { padding: 12px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.04); background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+            /* Ergebnislisten (Kompakt) */
+            .result { padding: 0; border-radius: 20px; border: none; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.04); margin-bottom: 20px; overflow: hidden; }
+            .info-box { border: none; padding: 0; margin-top: 0; background: transparent; box-shadow: none; }
+            
             .result-item { 
-                flex-direction: row; align-items: baseline; justify-content: space-between;
-                padding: 8px 0; border-bottom: 0.5px solid #e5e5ea; gap: 8px;
+                flex-direction: row; align-items: center; justify-content: space-between;
+                padding: 14px 20px; border-bottom: 0.5px solid #E5E5EA; gap: 12px;
+                min-height: 50px;
             }
             .result-item:last-child { border-bottom: none; }
             .result-label { 
-                font-size: 13px; color: #8e8e93; font-weight: 400; 
-                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                font-size: 15px; color: #000; font-weight: 400; margin: 0;
+                display: flex; align-items: center; gap: 6px;
             }
             .result-value { 
-                font-size: 15px; font-weight: 600; color: #000; text-align: right; 
+                font-size: 16px; font-weight: 600; color: #000; text-align: right; 
                 margin-left: auto; flex-shrink: 0;
             }
             
-            /* Info-Boxen (leicht abgehoben) */
-            .info-box { 
-                background: #f9f9fb; border: 0.5px solid rgba(0,0,0,0.06); 
-                border-radius: 12px; padding: 6px 12px; margin-top: 12px;
-                box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-            }
-            .info-box .result-item { border-bottom: 0.5px solid #e5e5ea; }
-            
             /* Chart Toolbar */
-            .chart-toolbar { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; }
+            .chart-toolbar { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 16px; padding: 0; }
             .chart-toolbar-left { width: 100%; }
             
             /* Segmented Control für Buttons */
             .chart-controls { 
-                display: flex; background: #e3e3e8; border-radius: 10px; padding: 2px; width: 100%; gap: 2px; 
+                display: flex; background: #E3E3E8; border-radius: 10px; padding: 2px; width: 100%; gap: 2px; 
             }
             .chart-controls button { 
-                flex: 1; border: none; background: transparent; padding: 8px; 
-                border-radius: 8px; color: #000; font-weight: 500; font-size: 13px;
-                justify-content: center; transition: background 0.15s;
+                flex: 1; border: none; background: transparent; padding: 10px; 
+                border-radius: 8px; color: #000; font-weight: 600; font-size: 14px;
+                justify-content: center; transition: all 0.2s;
             }
             .chart-controls button.active { 
-                background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+                background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.1); 
             }
             .chart-controls button .lucide { width: 16px; height: 16px; }
             
             /* Orange Infobox (volle Breite) */
             .chart-tooltip-bubble { 
-                width: 100%; margin-left: 0; padding: 10px 12px; font-size: 13px;
-                border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #ffcc00;
+                width: 100%; margin-left: 0; padding: 14px; font-size: 14px;
+                border-radius: 14px; box-shadow: 0 2px 8px rgba(255,193,7,0.2); border: 1px solid #FFCC00;
+                background: #FFF9E6;
             }
             .chart-tooltip-bubble .tb-content { 
                 flex-direction: column; align-items: flex-start; white-space: normal; gap: 6px; 
             }
             .chart-tooltip-bubble .tb-basic, .chart-tooltip-bubble .tb-ratios { 
-                white-space: normal; flex-wrap: wrap; align-items: baseline; gap: 6px;
+                white-space: normal; flex-wrap: wrap; align-items: baseline; gap: 8px; width: 100%;
             }
             .chart-tooltip-bubble .tb-sep { display: none; }
-            .chart-tooltip-bubble .tb-price { font-size: 16px; font-weight: 700; }
-            .chart-tooltip-bubble .tb-ratio { margin-right: 8px; }
-            .chart-tooltip-bubble .tb-ratio .info-icon { width: 18px; height: 18px; margin-left: 4px; }
+            .chart-tooltip-bubble .tb-price { font-size: 17px; font-weight: 800; color: #000; }
+            .chart-tooltip-bubble .tb-ratio { font-weight: 500; color: #333; display: flex; align-items: center; }
+            .chart-tooltip-bubble .tb-ratio .info-icon { width: 18px; height: 18px; margin-left: 6px; }
             
             /* Chart Slider */
-            .chart-slider-wrap { flex-direction: row; gap: 8px; margin-top: 12px; }
-            .chart-slider-wrap .slider-date { min-width: 72px; font-size: 13px; font-weight: 500; }
-            .chart-slider-wrap input[type="range"] { height: 6px; }
-            .chart-slider-wrap input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; }
+            .chart-slider-wrap { flex-direction: row; gap: 12px; margin-top: 16px; }
+            .chart-slider-wrap .slider-date { min-width: 80px; font-size: 14px; font-weight: 600; color: #007AFF; text-align: right; }
+            .chart-slider-wrap input[type="range"] { height: 8px; border-radius: 4px; }
+            .chart-slider-wrap input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
             
-            /* Ticker Tabelle -> List-Cards */
+            /* Ticker Tabelle -> List-Cards (iOS Style) */
             .manage-table thead { display: none; }
             .manage-table, .manage-table tbody, .manage-table tr { display: block; width: 100%; }
             
@@ -408,79 +414,106 @@
                     "name actions"
                     "ticker actions"
                     "date date"
-                    "smaD smaW";
-                gap: 4px 8px;
-                background: #fff; border-radius: 12px; padding: 12px;
-                margin-bottom: 8px;
-                box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02);
-                border: 0.5px solid rgba(0,0,0,0.04);
+                    "smas smas";
+                gap: 6px 12px;
+                background: #fff; border-radius: 16px; padding: 16px;
+                margin-bottom: 12px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+                border: none;
             }
             
             .manage-table td { border: none; padding: 0; display: block; }
             .manage-table td::before { display: none; }
             
-            /* Name */
+            /* Name (Zeile 1 links) */
             .manage-table td:nth-child(1) { grid-area: name; }
             .manage-table td:nth-child(1) input { 
-                font-size: 16px; font-weight: 700; color: #000; padding: 0; 
+                font-size: 17px; font-weight: 700; color: #000; padding: 0; 
                 border: none; background: transparent; text-align: left; width: 100%; 
+                letter-spacing: -0.3px;
             }
             
-            /* Ticker */
+            /* Ticker (Zeile 2 links) */
             .manage-table td:nth-child(2) { grid-area: ticker; }
             .manage-table td:nth-child(2) input { 
-                font-size: 14px; font-weight: 600; color: #007aff; padding: 0; 
+                font-size: 15px; font-weight: 600; color: #007AFF; padding: 0; 
                 border: none; background: transparent; text-align: left; width: 100%; 
             }
             
-            /* Actions (Oben rechts) */
-            .manage-table td:nth-child(6) { grid-area: actions; align-self: start; }
-            .manage-table td .cell-actions { display: flex; gap: 6px; justify-content: flex-end; }
+            /* Actions (Zeile 1+2 rechts) */
+            .manage-table td:nth-child(6) { grid-area: actions; align-self: center; }
+            .manage-table td .cell-actions { display: flex; gap: 8px; justify-content: flex-end; flex-direction: column; }
             .manage-table td .cell-actions button { 
-                width: 32px; height: 32px; padding: 0; border-radius: 8px; 
-                background: #f2f2f7; border: none; color: #007aff;
+                width: 36px; height: 36px; padding: 0; border-radius: 10px; 
+                background: #F2F2F7; border: none; color: #007AFF;
+                display: flex; align-items: center; justify-content: center;
             }
-            .manage-table td .cell-actions button.save { color: #34c759; }
-            .manage-table td .cell-actions button.save.dirty { background: #34c759; color: #fff; }
-            .manage-table td .cell-actions button.del { color: #ff3b30; }
+            .manage-table td .cell-actions button.save { color: #34C759; }
+            .manage-table td .cell-actions button.save.dirty { background: #34C759; color: #fff; }
+            .manage-table td .cell-actions button.del { color: #FF3B30; }
+            .manage-table td .cell-actions button .lucide { width: 18px; height: 18px; }
             
-            /* Datum (volle Breite, kompakt) */
-            .manage-table td:nth-child(3) { grid-area: date; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-            .manage-table td:nth-child(3)::before { content: "Kaufdatum"; font-size: 13px; color: #8e8e93; }
+            /* Datum (Zeile 3, volle Breite, kompakt) */
+            .manage-table td:nth-child(3) { 
+                grid-area: date; display: flex; align-items: center; justify-content: space-between; 
+                margin-top: 8px; padding-top: 12px; border-top: 0.5px solid #E5E5EA;
+            }
+            .manage-table td:nth-child(3)::before { content: "Kaufdatum"; font-size: 14px; color: #8E8E93; font-weight: 400; }
             .manage-table td:nth-child(3) input { 
-                border: none; background: #f2f2f7; border-radius: 6px; padding: 4px 8px; 
-                font-size: 14px; width: auto; text-align: left;
+                border: none; background: transparent; padding: 0; 
+                font-size: 15px; font-weight: 500; width: auto; text-align: right; color: #000;
             }
             
-            /* SMA (Nebeneinander) */
-            .manage-table td:nth-child(4) { grid-area: smaD; display: flex; justify-content: flex-start; }
-            .manage-table td:nth-child(5) { grid-area: smaW; display: flex; justify-content: flex-end; }
-            .manage-table td:nth-child(4)::before { content: "200T: "; font-size: 12px; color: #8e8e93; margin-right: 4px; }
-            .manage-table td:nth-child(5)::before { content: "200W: "; font-size: 12px; color: #8e8e93; margin-right: 4px; }
-            .sma-val { font-size: 14px; }
+            /* SMA (Zeile 4, nebeneinander) */
+            .manage-table td:nth-child(4), .manage-table td:nth-child(5) { 
+                grid-area: smas; display: flex; justify-content: space-between; align-items: center; margin-top: 4px;
+            }
+            .manage-table td:nth-child(4) { justify-content: flex-start; gap: 6px; }
+            .manage-table td:nth-child(5) { justify-content: flex-end; gap: 6px; }
+            
+            .manage-table td:nth-child(4)::before { content: "200T:"; font-size: 13px; color: #8E8E93; margin-right: 2px; }
+            .manage-table td:nth-child(5)::before { content: "200W:"; font-size: 13px; color: #8E8E93; margin-right: 2px; }
+            
+            .sma-val { 
+                font-size: 14px; font-weight: 600; padding: 4px 8px; border-radius: 6px; 
+            }
+            .sma-val.pos { background: #E8F5E9; color: #2E7D32; }
+            .sma-val.neg { background: #FFEBEE; color: #C62828; }
+            .sma-val.na { background: #F2F2F7; color: #8E8E93; }
             
             /* Neue Einträge erfassen */
-            .new-entry-box { padding: 16px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.04); background: #f9f9fb; margin-top: 16px; box-shadow: none; }
-            .new-entry-box .entry-hint { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #000; }
-            .new-entry-grid { display: flex; flex-direction: column; gap: 12px; }
-            .new-entry-grid .new-label { display: block; font-size: 13px; color: #8e8e93; margin-bottom: 4px; }
+            .new-entry-box { 
+                padding: 20px; border-radius: 20px; border: none; background: #fff; 
+                margin-top: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); 
+            }
+            .new-entry-box .entry-hint { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #000; }
+            .new-entry-grid { display: flex; flex-direction: column; gap: 16px; }
+            .new-entry-grid .new-label { display: block; font-size: 13px; color: #8E8E93; text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
             .new-entry-grid input { 
-                padding: 12px; font-size: 16px; border-radius: 10px; 
-                background: #fff; border: 0.5px solid rgba(0,0,0,0.1);
+                padding: 14px 16px; font-size: 16px; border-radius: 12px; 
+                background: #F2F2F7; border: 1.5px solid transparent;
             }
-            .new-entry-grid .new-actions { margin-top: 4px; }
+            .new-entry-grid input:focus { border-color: #007AFF; background: #fff; outline: none; }
+            .new-entry-grid .new-actions { margin-top: 8px; }
             .new-entry-grid .new-actions button { 
-                width: 100%; height: 44px; padding: 0; font-size: 17px; border-radius: 10px;
-                background: #34c759; color: #fff; border: none;
+                width: 100%; height: 50px; padding: 0; font-size: 17px; border-radius: 12px;
+                background: #34C759; color: #fff; border: none; display: flex; align-items: center; justify-content: center;
             }
-            .new-entry-grid .new-actions button .lucide { width: 20px; height: 20px; stroke-width: 3px; color: #fff; }
+            .new-entry-grid .new-actions button .lucide { width: 22px; height: 22px; stroke-width: 3px; color: #fff; }
 
-            /* Modal */
-            .modal-box { max-height: 90vh; width: 95%; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
-            .modal-header { padding: 16px; border-bottom: 0.5px solid #e5e5ea; }
-            .modal-header h3 { font-size: 17px; font-weight: 600; }
-            .modal-body { padding: 16px; font-size: 14px; }
-            .modal-close { width: 32px; height: 32px; background: #f2f2f7; }
+            /* Modals (iOS Style) */
+            .modal-box { 
+                max-height: 90vh; width: 95%; border-radius: 20px; 
+                box-shadow: 0 20px 40px rgba(0,0,0,0.2); 
+            }
+            .modal-header { 
+                padding: 16px 20px; border-bottom: 0.5px solid #E5E5EA; background: #fff;
+            }
+            .modal-header h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+            .modal-body { padding: 20px; font-size: 15px; color: #333; }
+            .modal-body h4 { font-size: 16px; font-weight: 600; color: #000; margin-top: 16px; }
+            .modal-body .calc-box { background: #F2F2F7; border: none; border-radius: 12px; padding: 12px 16px; }
+            .modal-close { width: 32px; height: 32px; background: #F2F2F7; color: #8E8E93; }
         }
     </style>
 </head>
@@ -491,8 +524,8 @@
     <p style="font-size:0.9rem; color:#6c757d; margin-top:0;">Kurse von Yahoo Finance (verzögert). Fundamentaldaten von Yahoo-Finance-Webseiten (Scraping). ISIN → Ticker via Yahoo Search.</p>
 
     <label for="symbolInput">Wertpapier (Ticker, ISIN oder GC=F für Gold)</label>
-    <div class="input-row">
-        <input type="text" id="symbolInput" placeholder="z.B. US0378331005 oder AAPL" value="GC=F">
+    <div class="input-row" style="position: relative;">
+        <input type="text" id="symbolInput" placeholder="z.B. US0378331005 oder AAPL" value="GC=F" style="padding-right: 60px;">
         <select id="historySelect" title="Tickerauswahl">
             <option value="">– Tickerauswahl –</option>
         </select>
@@ -597,7 +630,7 @@
     const modalTitle = document.getElementById('modalTitle');
     const modalContent = document.getElementById('modalContent');
 
-    const HISTORY_KEY = 'drawdown_history_v20'; // Neuer Key für frische Config
+    const HISTORY_KEY = 'drawdown_history_v20';
     const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v20';
     const HISTORY_MAX = 50;
 
