@@ -1,113 +1,1647 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<title>Aktien – SAP.DE, AMZN & EQNR.OL</title>
-<style>
-  body { font-family: system-ui, sans-serif; margin: 2rem; background: #f5f5f5; }
-  h1 { color: #333; }
-  .stock { background: white; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-  .stock h2 { margin-top: 0; }
-  .error { color: #c00; }
-  .loading { color: #666; font-style: italic; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1rem 0; }
-  .metric { background: #f9f9f9; padding: 0.8rem; border-radius: 6px; }
-  .metric strong { display: block; font-size: 0.9em; color: #555; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>INVEST-Kursblatt</title>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { overflow-x: hidden; max-width: 100vw; }
+        
+        /* FIX: Saubere Ränder und Platz nach unten für Handy-Navigation */
+        body { 
+            font-family: system-ui, -apple-system, sans-serif; 
+            max-width: 760px; 
+            margin: 1rem auto; 
+            padding: 0 1rem 5rem 1rem; 
+            line-height: 1.6; 
+            background: #f5f7fa; 
+        }
+
+        .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 1rem; }
+        .card:last-of-type { margin-bottom: 0; }
+        .result { margin-top: 1rem; margin-bottom: 1rem; padding: 0.75rem; border-radius: 8px; background: #f8f9fa; border: 1px solid #dee2e6; display: none; }
+
+        h1 { font-size: 1.5rem; margin-top: 0; }
+        h2 { font-size: 1.1rem; margin: 0 0 0.5rem 0; }
+        label { display: block; font-weight: 600; margin-bottom: 0.25rem; font-size: 0.9rem; }
+
+        .lucide { width: 18px; height: 18px; stroke-width: 2px; }
+
+        /* FIX: Input-Row flexibler, damit nichts überläuft */
+        .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; flex-wrap: wrap; }
+        .input-row input[type="text"] { flex: 1 1 200px; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+        .input-row select { flex: 1 1 150px; min-width: 0; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; background: #fff; cursor: pointer; }
+
+        .icon-btn {
+            flex: 0 0 46px; width: 46px; padding: 0; border: 1px solid #ccc; border-radius: 6px;
+            background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover:not(:disabled) { background: #f0f0f0; }
+        .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .icon-btn.danger { border-color: #dc3545; color: #dc3545; }
+        .icon-btn.danger:hover:not(:disabled) { background: #dc3545; color: #fff; }
+
+        input[type="date"] {
+            display: block; width: 100%; max-width: 100%; min-width: 0;
+            padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;
+            font-size: 1rem; text-align: left; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529;
+        }
+        input[type="date"]::-webkit-date-and-time-value,
+        input[type="date"]::-webkit-datetime-edit { text-align: left; }
+        input[type="date"].input-error { border-color: #dc3545; background: #fff5f5; }
+
+        button.calc { background: #0d6efd; color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: 500; }
+        button.calc:hover { background: #0b5ed7; }
+        button.calc:disabled { background: #6c757d; cursor: not-allowed; }
+
+        /* FIX: Result Items brechen sauber um */
+        .result-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 0.4rem 0; border-bottom: 1px solid #eee; gap: 1rem; }
+        .result-item:last-child { border-bottom: none; }
+        .result-label { color: #495057; flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.3rem; }
+        .result-value { font-weight: 600; text-align: right; word-break: break-word; max-width: 60%; }
+        .negative { color: #dc3545; }
+        .positive { color: #198754; }
+        .hint { font-size: 0.8rem; color: #6c757d; margin-top: 0.5rem; }
+        .error { color: #dc3545; font-weight: 500; }
+        .error-box { background: #f8d7da; border: 1px solid #f5c2c7; border-radius: 8px; padding: 0.75rem 1rem; color: #842029; font-weight: 500; }
+        .error-box .error-title { font-weight: 700; margin-bottom: 0.25rem; }
+        .isin-resolved { background: #d1e7dd; border: 1px solid #198754; border-radius: 6px; padding: 0.4rem; margin-bottom: 0.4rem; font-size: 0.9rem; color: #0f5132; }
+
+        .info-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.5rem 0.8rem; margin-top: 0.5rem; background: #ffffff; }
+        .info-box .result-item { border-bottom: 1px solid #f0f0f0; padding: 0.4rem 0; }
+        .info-box .result-item:last-child { border-bottom: none; }
+
+        .info-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: #0d6efd; color: #fff; cursor: pointer;
+            flex-shrink: 0; border: none; padding: 0;
+            transition: background 0.15s;
+        }
+        .info-icon:hover { background: #0b5ed7; }
+        .info-icon .lucide { width: 13px; height: 13px; stroke-width: 2.5px; color: #fff; }
+        .info-icon.inline { width: 16px; height: 16px; margin-left: 0.15rem; vertical-align: middle; }
+        .info-icon.inline .lucide { width: 10px; height: 10px; }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 1000;
+            align-items: center; justify-content: center; padding: 1rem;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal-box {
+            background: #fff; border-radius: 12px;
+            max-width: 560px; width: 100%; max-height: 85vh;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+            flex-shrink: 0;
+            background: #fff;
+            z-index: 2;
+        }
+        .modal-header h3 { margin: 0; font-size: 1.15rem; color: #0d6efd; }
+        .modal-close {
+            border: none; background: #f0f0f0; border-radius: 50%;
+            width: 30px; height: 30px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; margin-left: 1rem;
+        }
+        .modal-close:hover { background: #e0e0e0; }
+        .modal-close .lucide { width: 16px; height: 16px; }
+        
+        .modal-body {
+            padding: 1rem 1.5rem 1.5rem 1.5rem;
+            overflow-y: auto;
+            font-size: 0.92rem; line-height: 1.55;
+            flex: 1;
+        }
+        .modal-body h4 { margin: 0.9rem 0 0.3rem 0; font-size: 0.95rem; color: #495057; }
+        .modal-body p { margin: 0 0 0.5rem 0; }
+        .modal-body ul { margin: 0.2rem 0 0.5rem 1.2rem; padding: 0; }
+        .modal-body code {
+            background: #f1f3f5; padding: 0.1rem 0.35rem; border-radius: 4px;
+            font-size: 0.85rem; font-family: ui-monospace, monospace;
+        }
+        .modal-body .calc-box {
+            background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px;
+            padding: 0.6rem 0.8rem; margin: 0.4rem 0; font-family: ui-monospace, monospace;
+            font-size: 0.85rem; line-height: 1.5;
+        }
+
+        /* Chart-Toolbar */
+        .chart-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 0.5rem; flex-wrap: nowrap; margin-top: 0.5rem; min-height: 34px;
+        }
+        .chart-toolbar-left { display: flex; gap: 0.5rem; flex-shrink: 0; }
+        
+        /* Orange Infobox */
+        .chart-tooltip-bubble {
+            display: none;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #000000;
+            line-height: 1.3;
+            margin-left: auto;
+            cursor: default;
+            flex: 0 1 auto;
+            width: max-content;
+        }
+        .chart-tooltip-bubble.visible { display: inline-block; }
+        .chart-tooltip-bubble .tb-content {
+            display: inline-flex; flex-wrap: nowrap; align-items: baseline; gap: 0.2rem; white-space: nowrap;
+        }
+        .chart-tooltip-bubble.two-line .tb-content {
+            flex-wrap: wrap; white-space: normal; justify-content: flex-end;
+        }
+        .chart-tooltip-bubble .tb-basic,
+        .chart-tooltip-bubble .tb-ratios {
+            display: inline-flex; align-items: baseline; gap: 0.2rem; white-space: nowrap;
+        }
+        .chart-tooltip-bubble .tb-sep { color: #6c757d; font-weight: 400; margin: 0 0.05rem; }
+        .chart-tooltip-bubble.two-line .tb-sep-after-date { display: none; }
+        .chart-tooltip-bubble .tb-price { font-weight: 700; }
+        .chart-tooltip-bubble .tb-ratio { font-weight: 500; }
+
+        .chart-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .chart-controls button {
+            border: 1px solid #adb5bd; background: #fff; border-radius: 6px; padding: 0.3rem 0.6rem;
+            font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;
+        }
+        .chart-controls button.active { background: #e7f1ff; border-color: #0d6efd; }
+        .chart-controls button .lucide { width: 14px; height: 14px; }
+
+        .chart-wrap { width: 100%; max-width: 100%; margin-top: 0.4rem; position: relative; }
+        .chart-wrap canvas {
+            display: block; width: 100% !important; max-width: 100%; height: auto;
+            border: 1px solid #e9ecef; border-radius: 6px; background: #fff;
+            cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        }
+        .chart-legend { font-size: 0.72rem; color: #6c757d; margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .chart-legend .legend-item { display: flex; align-items: center; gap: 0.2rem; }
+        .chart-legend .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+        .swatch-green { background: #198754; }
+        .swatch-red { background: #dc3545; }
+        .swatch-yellow { background: #ffc107; }
+        .swatch-orange { background: #fd7e14; }
+
+        .chart-slider-wrap {
+            display: flex; align-items: center; gap: 0.5rem;
+            margin-top: 0.6rem; padding: 0.3rem 0.1rem;
+        }
+        .chart-slider-wrap input[type="range"] {
+            flex: 1; -webkit-appearance: none; appearance: none;
+            height: 4px; border-radius: 2px; background: #dee2e6; outline: none;
+        }
+        .chart-slider-wrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #0d6efd; border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
+        }
+        .chart-slider-wrap input[type="range"]::-moz-range-thumb {
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #0d6efd; border: 2px solid #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
+        }
+        .chart-slider-wrap .slider-date {
+            font-size: 0.75rem; color: #6c757d;
+            min-width: 70px; text-align: right; white-space: nowrap;
+        }
+
+        .week-range-wrap { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
+        .week-range-bar { position: relative; width: 60px; height: 8px; background: #dee2e6; border-radius: 4px; flex-shrink: 0; }
+        .week-range-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: #dc3545; border-radius: 1px; transform: translateX(-50%); }
+
+        /* Tabelle */
+        .manage-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; table-layout: fixed; }
+        .manage-table th, .manage-table td { padding: 0.4rem 0.35rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .manage-table th { color: #495057; font-weight: 600; font-size: 0.75rem; border-bottom: 2px solid #dee2e6; white-space: nowrap; }
+        .manage-table th.col-name, .manage-table td.col-name { text-align: left; }
+        .manage-table th.col-ticker, .manage-table td.col-ticker { text-align: left; }
+        .manage-table th.col-date, .manage-table td.col-date { text-align: center; }
+        .manage-table th.col-sma, .manage-table td.col-sma { text-align: right; padding-right: 0.7rem; }
+        .manage-table th.col-actions, .manage-table td.col-actions { text-align: center; }
+
+        .manage-table td input {
+            width: 100%; min-width: 0; padding: 0.3rem 0.3rem; border: 1px solid #ccc; border-radius: 4px;
+            font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
+        }
+        .manage-table td input[type="text"] { text-align: left; }
+        .manage-table td input[type="date"] {
+            display: inline-block; margin: 0; padding: 0.3rem 0.3rem;
+            text-align: center; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529; vertical-align: middle;
+        }
+        .manage-table td input[type="date"]::-webkit-date-and-time-value,
+        .manage-table td input[type="date"]::-webkit-datetime-edit { text-align: center; }
+        .manage-table td input[readonly] { background: #f1f3f5; color: #6c757d; }
+
+        .manage-table td .cell-actions { display: flex; gap: 0.2rem; justify-content: center; }
+        .manage-table td .cell-actions button {
+            border: 1px solid #adb5bd; background: #fff; border-radius: 4px; padding: 0.22rem 0.35rem;
+            font-size: 0.8rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .manage-table td .cell-actions button.save { border-color: #198754; color: #198754; }
+        .manage-table td .cell-actions button.save:hover { background: #198754; color: #fff; }
+        .manage-table td .cell-actions button.save.dirty { background: #198754; color: #fff; border-color: #198754; }
+
+        .manage-table td .cell-actions button.del { border-color: #dc3545; color: #dc3545; }
+        .manage-table td .cell-actions button.del:hover { background: #dc3545; color: #fff; }
+
+        .sma-val { display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 600; font-size: 0.8rem; white-space: nowrap; cursor: help; }
+        .sma-val .lucide { width: 12px; height: 12px; stroke-width: 2.5px; flex-shrink: 0; }
+        .sma-val.pos { color: #198754; }
+        .sma-val.neg { color: #dc3545; }
+        .sma-val.na { color: #adb5bd; font-weight: 400; }
+
+        .new-entry-box { border: 1px solid #adb5bd; border-radius: 8px; padding: 0.5rem 0.8rem; margin-top: 1rem; background: #ffffff; }
+        .new-entry-box .entry-hint { font-size: 0.85rem; color: #6c757d; margin: 0 0 0.5rem 0; font-weight: 600; }
+
+        .new-entry-grid {
+            display: grid; grid-template-columns: 26% 15% 17% 42%;
+            gap: 0.4rem; align-items: center;
+        }
+        .new-entry-grid .new-label { display: none; }
+        .new-entry-grid input {
+            width: 100%; min-width: 0; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px;
+            font-size: 0.85rem; margin: 0; height: auto; line-height: 1.2; vertical-align: middle;
+        }
+        .new-entry-grid input[type="text"] { text-align: left; }
+        .new-entry-grid input[type="date"] {
+            display: inline-block; margin: 0; padding: 0.4rem;
+            text-align: center; -webkit-appearance: none; appearance: none;
+            background: #fff; color: #212529; vertical-align: middle;
+        }
+        .new-entry-grid input[type="date"]::-webkit-date-and-time-value,
+        .new-entry-grid input[type="date"]::-webkit-datetime-edit { text-align: center; }
+        .new-entry-grid input[readonly] { background: #f1f3f5; color: #6c757d; }
+        .new-entry-grid .new-actions { display: flex; gap: 0.25rem; justify-content: center; }
+        .new-entry-grid .new-actions button {
+            border: 1px solid #198754; background: #fff; border-radius: 4px; padding: 0.3rem 0.6rem;
+            cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center;
+            color: #198754;
+        }
+        .new-entry-grid .new-actions button:hover { background: #198754; color: #fff; }
+
+        /* FIX: Mobile Ansicht */
+        @media (max-width: 700px) {
+            body { margin: 0; padding: 1rem 0.75rem 5rem 0.75rem; }
+            .card { padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
+            h1 { font-size: 1.2rem; }
+            
+            .input-row { flex-direction: column; gap: 0.5rem; }
+            .input-row input[type="text"] { width: 100%; flex: 1 1 auto; }
+            .input-row select { width: 100%; flex: 1 1 auto; }
+            .icon-btn { width: 100%; height: 44px; flex: 1 1 auto; }
+            
+            input[type="date"] { width: 100%; }
+            button.calc { width: 100%; padding: 0.8rem 1rem; }
+            .result { padding: 0.75rem; }
+            
+            .result-item { flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.5rem 0; }
+            .result-value { text-align: left; width: 100%; max-width: 100%; }
+            .result-label { font-size: 0.85rem; font-weight: 600; color: #6c757d; }
+            
+            .info-box { padding: 0.5rem 0.75rem; }
+            .chart-toolbar { flex-direction: column; align-items: stretch; flex-wrap: wrap; }
+            .chart-toolbar-left { flex-direction: column; }
+            .chart-tooltip-bubble { margin-left: 0; text-align: left; width: auto; }
+            .chart-controls { flex-direction: column; }
+            .chart-controls button { width: 100%; justify-content: center; }
+            .chart-slider-wrap .slider-date { min-width: 60px; font-size: 0.7rem; }
+
+            .manage-table thead { display: none; }
+            .manage-table, .manage-table tbody, .manage-table tr, .manage-table td { display: block; width: 100%; }
+            .manage-table tr { border: 1px solid #dee2e6; border-radius: 8px; padding: 0.5rem; margin-bottom: 0.75rem; background: #fff; }
+            .manage-table td { border-bottom: none; padding: 0.3rem 0; text-align: left; }
+            
+            .manage-table td::before { 
+                content: attr(data-label); 
+                display: block; 
+                font-size: 0.75rem; 
+                color: #6c757d; 
+                font-weight: 600; 
+                margin-bottom: 0.1rem; 
+                text-align: left; 
+                text-transform: uppercase;
+            }
+            .manage-table td.col-sma, .manage-table td.col-actions { text-align: left; padding-right: 0; }
+            .manage-table td input[type="text"] { text-align: left; }
+            .manage-table td input[type="date"] { text-align: center; }
+            .manage-table td .cell-actions { justify-content: flex-start; }
+            .manage-table td .cell-actions button { padding: 0.5rem 0.8rem; }
+            .sma-val { font-size: 0.9rem; padding: 0.2rem 0; }
+
+            .new-entry-grid { grid-template-columns: 1fr; gap: 0.5rem; }
+            .new-entry-grid .new-label { display: block; text-align: left; font-size: 0.75rem; color: #6c757d; font-weight: 600; margin-bottom: 0.1rem; text-transform: uppercase; }
+            .new-entry-grid input[type="date"] { text-align: center; }
+            .new-entry-grid .new-actions { justify-content: flex-start; margin-top: 0.5rem; }
+            .new-entry-grid .new-actions button { width: 100%; padding: 0.6rem; }
+        }
+    </style>
 </head>
 <body>
-<h1>Aktien-Daten – KGV, KBV, Marktkapitalisierung</h1>
-<p>Daten aus Yahoo Finance (zeitverzögert).</p>
 
-<div id="sap" class="stock">
-  <h2>SAP.DE</h2>
-  <div class="loading">Lade Daten…</div>
+<div class="card">
+    <h1>📉 INVEST-Kursblatt</h1>
+    <p style="font-size:0.9rem; color:#6c757d; margin-top:0;">Kurse von Yahoo Finance (verzögert). Fundamentaldaten von Yahoo-Finance-Webseiten (Scraping). ISIN → Ticker via Yahoo Search.</p>
+
+    <label for="symbolInput">Wertpapier (Ticker, ISIN oder GC=F für Gold)</label>
+    <div class="input-row">
+        <input type="text" id="symbolInput" placeholder="z.B. US0378331005 oder AAPL" value="GC=F">
+        <select id="historySelect" title="Tickerauswahl">
+            <option value="">– Tickerauswahl –</option>
+        </select>
+        <button type="button" id="deleteBtn" class="icon-btn danger" title="Ausgewählten Eintrag löschen" disabled>
+            <i data-lucide="trash-2"></i>
+        </button>
+    </div>
+
+    <label for="dateInput">Kaufdatum</label>
+    <input type="date" id="dateInput">
+
+    <button type="button" id="calcBtn" class="calc" style="margin-top: 0.5rem;">Berechnen</button>
 </div>
 
-<div id="amzn" class="stock">
-  <h2>AMZN</h2>
-  <div class="loading">Lade Daten…</div>
+<div id="resultBox" class="result"></div>
+
+<div class="card">
+    <h2>📋 Ticker für Auswahlliste</h2>
+    <p class="hint" style="margin-top:0;">Ticker und Kaufdatum erfassen. Der Name wird beim Sichern automatisch ergänzt. Die Spalten „200 Tage“ und „200 Wochen“ zeigen die prozentuale Abweichung des aktuellen Kurses vom jeweiligen Durchschnitt.</p>
+
+    <table class="manage-table" id="manageTable">
+        <colgroup>
+            <col style="width: 26%">
+            <col style="width: 15%">
+            <col style="width: 17%">
+            <col style="width: 13%">
+            <col style="width: 13%">
+            <col style="width: 16%">
+        </colgroup>
+        <thead>
+            <tr>
+                <th class="col-name">Name</th>
+                <th class="col-ticker">Ticker</th>
+                <th class="col-date">Kaufdatum</th>
+                <th class="col-sma">200 Tage</th>
+                <th class="col-sma">200 Wochen</th>
+                <th class="col-actions">Aktion</th>
+            </tr>
+        </thead>
+        <tbody id="manageTableBody"></tbody>
+    </table>
+
+    <div class="new-entry-box" id="newEntryBox">
+        <div class="entry-hint">Neuen Eintrag erfassen</div>
+        <div class="new-entry-grid">
+            <div>
+                <div class="new-label">Name</div>
+                <input type="text" id="newName" placeholder="wird automatisch ergänzt" readonly>
+            </div>
+            <div>
+                <div class="new-label">Ticker</div>
+                <input type="text" id="newTicker" placeholder="z.B. AMZN">
+            </div>
+            <div>
+                <div class="new-label">Kaufdatum</div>
+                <input type="date" id="newDate">
+            </div>
+            <div>
+                <div class="new-label">Aktion</div>
+                <div class="new-actions">
+                    <button type="button" id="newSaveBtn" title="Neuen Eintrag sichern">
+                        <i data-lucide="plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="manageStatus" class="hint"></div>
 </div>
 
-<div id="eqnr" class="stock">
-  <h2>EQNR.OL</h2>
-  <div class="loading">Lade Daten…</div>
+<div class="modal-overlay" id="infoModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="modalTitle"></h3>
+            <button class="modal-close" id="modalClose" title="Schließen">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="modalContent"></div>
+    </div>
 </div>
 
 <script>
-const PROXY = "https://proxy.cors.dev/";
-const TICKERS = [
-  { id: "sap", symbol: "SAP.DE" },
-  { id: "amzn", symbol: "AMZN" },
-  { id: "eqnr", symbol: "EQNR.OL" }
-];
+(function() {
+    if (window.lucide) lucide.createIcons();
 
-async function fetchText(url) {
-  const res = await fetch(PROXY + url);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return res.text();
-}
+    const symbolInput = document.getElementById('symbolInput');
+    const dateInput = document.getElementById('dateInput');
+    const calcBtn = document.getElementById('calcBtn');
+    const resultBox = document.getElementById('resultBox');
+    const historySelect = document.getElementById('historySelect');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const manageTableBody = document.getElementById('manageTableBody');
+    const manageStatus = document.getElementById('manageStatus');
+    const newName = document.getElementById('newName');
+    const newTicker = document.getElementById('newTicker');
+    const newDate = document.getElementById('newDate');
+    const newSaveBtn = document.getElementById('newSaveBtn');
+    const infoModal = document.getElementById('infoModal');
+    const modalClose = document.getElementById('modalClose');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
 
-function extractMarketCap(html) {
-  let m = html.match(/title="Market Cap \(intraday\)".*?title="([^"]+)"/s);
-  if (m) return m[1];
-  m = html.match(/Market Cap[^<]*<\/p>\s*<p[^>]*class="value[^"]*"[^>]*>([^<]+)/i);
-  if (m) return m[1].trim();
-  return null;
-}
+    const HISTORY_KEY = 'drawdown_history_v19';
+    const DELETED_DEFAULTS_KEY = 'drawdown_deleted_defaults_v19';
+    const HISTORY_MAX = 50;
 
-function extractPE(html) {
-  let m = html.match(/title="PE Ratio \(TTM\)".*?title="([^"]+)"/s);
-  if (m) return m[1];
-  m = html.match(/Trailing P\/E[^0-9]*([0-9.]+)/i);
-  if (m) return m[1];
-  return null;
-}
+    const DEFAULT_ENTRIES = [
+        { symbol: 'GC=F', name: 'Gold Futures', buyDate: '2017-01-01' },
+        { symbol: 'SSAC.SW', name: 'iShares MSCI ACWI UCITS ETF', buyDate: '2026-08-31' },
+        { symbol: 'ZGLD.SW', name: 'Swisscanto Gold ETF', buyDate: '2026-08-31' },
+        { symbol: 'AMZN', name: 'Amazon.com, Inc.', buyDate: '2026-08-03' },
+        { symbol: 'IBM', name: 'International Business Machines', buyDate: '2026-08-03' },
+        { symbol: '^RUI', name: 'Russell 1000 Index', buyDate: '2026-01-01' },
+        { symbol: '^RUT', name: 'Russell 2000 Index', buyDate: '2026-01-01' },
+        { symbol: '^RUA', name: 'Russell 3000 Index', buyDate: '2026-01-01' },
+        { symbol: 'SAP.DE', name: 'SAP SE', buyDate: '2026-07-02' },
+        { symbol: '^ATX', name: 'Austrian Traded Index', buyDate: '2026-01-01' },
+        { symbol: '^GDAXI', name: 'DAX', buyDate: '2026-01-01' },
+        { symbol: '^NDX', name: 'Nasdaq-100 Index', buyDate: '2026-01-01' },
+        { symbol: '^VIX', name: 'CBOE Volatility Index', buyDate: '2026-01-01' },
+        { symbol: 'EURCHF=X', name: 'EUR/CHF', buyDate: '2022-01-01' },
+        { symbol: 'EURUSD=X', name: 'EUR/USD', buyDate: '2026-01-01' },
+        { symbol: 'BZ=F', name: 'Brent Crude Oil Futures', buyDate: '2026-01-01' },
+        { symbol: 'EBS.VI', name: 'Erste Group Bank AG', buyDate: '2025-01-01' },
+        { symbol: 'EQNR.OL', name: 'Equinor ASA', buyDate: '2026-07-09' }
+    ];
 
-function extractPB(html) {
-  let m = html.match(/Price\/Book<\/td>\s*<td[^>]*>([^<]+)/i);
-  if (m) return m[1].trim();
-  m = html.match(/Price to Book[^0-9]*([0-9.]+)/i);
-  if (m) return m[1];
-  return null;
-}
+    let pendingDeleteSymbol = null;
+    let smaCache = {};
+    let suppressTableRender = false;
 
-async function loadTicker({ id, symbol }) {
-  const el = document.getElementById(id);
-  try {
-    // Aktueller Kurs über Chart-Endpoint
-    const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=1d`;
-    const chartRes = await fetch(PROXY + chartUrl);
-    const chartData = await chartRes.json();
-    const meta = chartData.chart.result[0].meta;
-    const price = meta.regularMarketPrice;
-    const currency = meta.currency || "";
-    const name = meta.longName || meta.shortName || symbol;
+    function buildKgvInfoStandard() {
+        const curPrice = chartState.currentPrice;
+        const curPe = chartState.currentPe;
+        const eps = chartState.eps;
+        let html = `
+            <p><strong>Abkürzung:</strong> KGV = Kurs-Gewinn-Verhältnis. Im Englischen <code>P/E</code> (Price-to-Earnings Ratio).</p>
+            <h4>Was bedeutet der Wert?</h4>
+            <p>Das KGV zeigt, das Wievielfache des Jahresgewinns Anleger bereit sind, für eine Aktie zu bezahlen. Ein KGV von 20 bedeutet: Anleger zahlen 20 € für 1 € Jahresgewinn pro Aktie.</p>
+            <h4>Wie wird der Wert berechnet?</h4>
+            <p><code>KGV = Aktienkurs / Gewinn pro Aktie (EPS)</code></p>
+            <p>Der Gewinn pro Aktie (Earnings per Share, EPS) ist der auf eine Aktie entfallende Jahresüberschuss des Unternehmens. Bei <em>trailing PE</em> (TTM = trailing twelve months) werden die Gewinne der letzten 12 Monate verwendet.</p>
+            <h4>Berechnung mit den aktuellen Werten</h4>`;
+        if (curPrice != null && curPe != null && eps != null && eps > 0) {
+            html += `<div class="calc-box">Schritt 1: Ableitung des impliziten EPS (Gewinn pro Aktie)<br>Da uns das absolute EPS nicht direkt vorliegt, leiten wir es aus dem aktuellen KGV ab:<br>EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
+            html += `<div class="calc-box">Schritt 2: Überprüfung des aktuellen KGV<br>Mit dem gerade berechneten EPS lässt sich das aktuelle KGV wieder bestätigen:<br>KGV = aktueller Kurs / EPS<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(eps)} = ${formatAmount(curPe)}</div>`;
+        } else {
+            html += `<div class="calc-box">KGV = <strong>-</strong><br><em>Kein sinnvoller Wert berechenbar (keine Fundamentaldaten oder negatives EPS).</em></div>`;
+        }
+        html += `
+            <h4>Interpretation</h4>
+            <ul>
+                <li><strong>Niedriges KGV</strong> (z. B. 8–12): Aktie gilt als günstig bewertet – oder der Markt erwartet sinkende Gewinne.</li>
+                <li><strong>Mittleres KGV</strong> (z. B. 15–25): Übliche Bewertung für etablierte Unternehmen.</li>
+                <li><strong>Hohes KGV</strong> (z. B. &gt; 30): Markt erwartet starkes Wachstum – oder die Aktie ist überbewertet.</li>
+            </ul>
+            <h4>Einschränkung</h4>
+            <p>Bei negativen Gewinnen (Verlust) ist kein sinnvolles KGV berechenbar – in diesem Fall wird der Wert als <code>-</code> ausgewiesen.</p>`;
+        return { title: 'KGV – Kurs-Gewinn-Verhältnis', html };
+    }
 
-    // Quote-Seite für Marktkapitalisierung + KGV
-    const quoteHtml = await fetchText(`https://finance.yahoo.com/quote/${symbol}`);
-    const marketCap = extractMarketCap(quoteHtml) || "–";
-    const pe = extractPE(quoteHtml) || "–";
+    function buildKbvInfoStandard() {
+        const curPrice = chartState.currentPrice;
+        const curPb = chartState.currentPb;
+        const bvps = chartState.bookValuePerShare;
+        let html = `
+            <p><strong>Abkürzung:</strong> KBV = Kurs-Buchwert-Verhältnis. Im Englischen <code>P/B</code> (Price-to-Book Ratio).</p>
+            <h4>Was bedeutet der Wert?</h4>
+            <p>Das KBV setzt den Aktienkurs ins Verhältnis zum Buchwert des Eigenkapitals pro Aktie. Ein KBV von 2 bedeutet: Anleger zahlen 2 € für 1 € Buchwert des Unternehmens.</p>
+            <h4>Wie wird der Wert berechnet?</h4>
+            <p><code>KBV = Aktienkurs / Buchwert pro Aktie</code></p>
+            <p>Der Buchwert pro Aktie ergibt sich aus dem Eigenkapital des Unternehmens geteilt durch die Anzahl der ausgegebenen Aktien. Das Eigenkapital stammt aus der Bilanz (Buchwert = Anschaffungskosten abzüglich Abschreibungen).</p>
+            <h4>Berechnung mit den aktuellen Werten</h4>`;
+        if (curPrice != null && curPb != null && bvps != null && bvps > 0) {
+            html += `<div class="calc-box">Schritt 1: Ableitung des impliziten Buchwerts pro Aktie<br>Da uns der absolute Buchwert nicht direkt vorliegt, leiten wir ihn aus dem aktuellen KBV ab:<br>Buchwert = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
+            html += `<div class="calc-box">Schritt 2: Überprüfung des aktuellen KBV<br>Mit dem gerade berechneten Buchwert lässt sich das aktuelle KBV wieder bestätigen:<br>KBV = aktueller Kurs / Buchwert<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(bvps)} = ${formatAmount(curPb)}</div>`;
+        } else {
+            html += `<div class="calc-box">KBV = <strong>-</strong><br><em>Kein sinnvoller Wert berechenbar (keine Fundamentaldaten oder negatives Eigenkapital).</em></div>`;
+        }
+        html += `
+            <h4>Interpretation</h4>
+            <ul>
+                <li><strong>KBV &lt; 1</strong>: Aktie wird unter ihrem Buchwert gehandelt – potenziell unterbewertet, kann aber auch auf Probleme hindeuten.</li>
+                <li><strong>KBV ≈ 1</strong>: Aktie wird etwa zum Buchwert gehandelt.</li>
+                <li><strong>KBV &gt; 1</strong>: Markt bewertet das Unternehmen über dem Buchwert – typisch für Unternehmen mit hoher Rentabilität oder vielen immateriellen Werten.</li>
+            </ul>
+            <h4>Einschränkung</h4>
+            <p>Bei Unternehmen mit negativem Eigenkapital (Überschuldung) ist kein sinnvolles KBV berechenbar – in diesem Fall wird der Wert als <code>-</code> ausgewiesen.</p>`;
+        return { title: 'KBV – Kurs-Buchwert-Verhältnis', html };
+    }
 
-    // Key-Statistics für KBV
-    const statsHtml = await fetchText(`https://finance.yahoo.com/quote/${symbol}/key-statistics`);
-    const pb = extractPB(statsHtml) || "–";
+    function buildBubbleKgvInfo() {
+        const selPrice = chartState.selectedPrice;
+        const selDate = chartState.selectedDate;
+        const eps = chartState.eps;
+        const curPrice = chartState.currentPrice;
+        const curPe = chartState.currentPe;
+        const calcPe = (selPrice != null && eps != null && eps > 0) ? selPrice / eps : null;
 
-    el.innerHTML = `
-      <h2>${symbol} – ${name}</h2>
-      <div class="metrics">
-        <div class="metric"><strong>Aktueller Kurs</strong>${price?.toFixed(2) ?? "–"} ${currency}</div>
-        <div class="metric"><strong>Börsenkapitalisierung</strong>${marketCap}</div>
-        <div class="metric"><strong>KGV (TTM)</strong>${pe}</div>
-        <div class="metric"><strong>KBV</strong>${pb}</div>
-      </div>
-    `;
-  } catch (err) {
-    el.innerHTML = `<h2>${symbol}</h2><p class="error">Fehler: ${err.message}</p>`;
-  }
-}
+        let html = `<p><strong>KGV-Berechnung für den im Chart ausgewählten Tag</strong></p>`;
+        html += `<h4>Berechnungsmodalitäten</h4><ul>`;
+        html += `<li>Verwendeter Kurs: der im Chart per Slider ausgewählte Schlusskurs, nicht der aktuelle Kurs.</li>`;
+        if (selPrice != null) html += `<li>Ausgewählter Kurs: <strong>${formatAmount(selPrice)}</strong>${selDate ? ' am ' + formatDate(selDate) : ''}</li>`;
+        if (eps != null && eps > 0) {
+            html += `<li>Gewinn pro Aktie (EPS): <strong>${formatAmount(eps)}</strong></li>`;
+        } else {
+            html += `<li>Gewinn pro Aktie (EPS): <strong>-</strong> (nicht verfügbar oder negativ – kein sinnvolles KGV berechenbar)</li>`;
+        }
+        html += `<li>Das EPS wird aus dem aktuellen KGV abgeleitet und für alle Tage konstant gehalten (Näherung).</li>`;
+        html += `</ul>`;
+        html += `<h4>Formel und Auflösung mit den verwendeten Werten</h4>`;
+        if (eps != null && eps > 0 && curPrice != null && curPe != null && selPrice != null && calcPe != null) {
+            html += `<div class="calc-box">Schritt 1: Ableitung des konstanten EPS<br>EPS = aktueller Kurs / aktuelles KGV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPe)} = ${formatAmount(eps)}</div>`;
+            html += `<div class="calc-box">Schritt 2: Berechnung des KGV am ausgewählten Tag<br>KGV (Tag) = Kurs am ausgewählten Tag / EPS<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(selPrice)} / ${formatAmount(eps)} = <strong>${formatAmount(calcPe)}</strong></div>`;
+        } else {
+            html += `<div class="calc-box">KGV = <strong>-</strong> (kein sinnvoller Wert berechenbar)</div>`;
+        }
+        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird und das EPS konstant bleibt, ist das Ergebnis eine Näherung. Das tatsächliche historische KGV zum damaligen Zeitpunkt kann abweichen, wenn sich die Gewinne zwischen damals und heute verändert haben.</p>`;
+        return { title: 'KGV – Berechnung im Chart', html };
+    }
 
-TICKERS.forEach(loadTicker);
+    function buildBubbleKbvInfo() {
+        const selPrice = chartState.selectedPrice;
+        const selDate = chartState.selectedDate;
+        const bvps = chartState.bookValuePerShare;
+        const curPrice = chartState.currentPrice;
+        const curPb = chartState.currentPb;
+        const calcPb = (selPrice != null && bvps != null && bvps > 0) ? selPrice / bvps : null;
+
+        let html = `<p><strong>KBV-Berechnung für den im Chart ausgewählten Tag</strong></p>`;
+        html += `<h4>Berechnungsmodalitäten</h4><ul>`;
+        html += `<li>Verwendeter Kurs: der im Chart per Slider ausgewählte Schlusskurs, nicht der aktuelle Kurs.</li>`;
+        if (selPrice != null) html += `<li>Ausgewählter Kurs: <strong>${formatAmount(selPrice)}</strong>${selDate ? ' am ' + formatDate(selDate) : ''}</li>`;
+        if (bvps != null && bvps > 0) {
+            html += `<li>Buchwert pro Aktie: <strong>${formatAmount(bvps)}</strong></li>`;
+        } else {
+            html += `<li>Buchwert pro Aktie: <strong>-</strong> (nicht verfügbar oder negativ – kein sinnvolles KBV berechenbar)</li>`;
+        }
+        html += `<li>Der Buchwert pro Aktie wird aus dem aktuellen KBV abgeleitet und für alle Tage konstant gehalten (Näherung).</li>`;
+        html += `</ul>`;
+        html += `<h4>Formel und Auflösung mit den verwendeten Werten</h4>`;
+        if (bvps != null && bvps > 0 && curPrice != null && curPb != null && selPrice != null && calcPb != null) {
+            html += `<div class="calc-box">Schritt 1: Ableitung des konstanten Buchwerts pro Aktie<br>Buchwert = aktueller Kurs / aktuelles KBV<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(curPrice)} / ${formatAmount(curPb)} = ${formatAmount(bvps)}</div>`;
+            html += `<div class="calc-box">Schritt 2: Berechnung des KBV am ausgewählten Tag<br>KBV (Tag) = Kurs am ausgewählten Tag / Buchwert<br>&nbsp;&nbsp;&nbsp;&nbsp;= ${formatAmount(selPrice)} / ${formatAmount(bvps)} = <strong>${formatAmount(calcPb)}</strong></div>`;
+        } else {
+            html += `<div class="calc-box">KBV = <strong>-</strong> (kein sinnvoller Wert berechenbar)</div>`;
+        }
+        html += `<h4>Hinweis</h4><p>Da nur der Kurs historisch variiert wird und der Buchwert konstant bleibt, ist das Ergebnis eine Näherung. Das tatsächliche historische KBV zum damaligen Zeitpunkt kann abweichen, wenn sich das Eigenkapital zwischen damals und heute verändert hat.</p>`;
+        return { title: 'KBV – Berechnung im Chart', html };
+    }
+
+    function buildAthInfo() {
+        const a = chartState.athData;
+        if (!a) return { title: 'Allzeithoch (ATH)', html: '<p>Keine ATH-Daten verfügbar.</p>' };
+        const athLabel = a.athDate ? `Allzeithoch (ATH, 10J) vom ${formatDate(a.athDate)}` : 'Allzeithoch (ATH, 10J)';
+        let html = `<p><strong>${athLabel}</strong></p>`;
+        html += `<h4>Werte</h4><ul>`;
+        html += `<li>ATH-Wert: <strong>${formatAmountWithCurrency(a.ath, a.currency)}</strong></li>`;
+        if (a.athDate) html += `<li>ATH-Datum: <strong>${formatDate(a.athDate)}</strong></li>`;
+        if (a.currentPrice != null) html += `<li>Aktueller Kurs: <strong>${formatAmountWithCurrency(a.currentPrice, a.currency)}</strong></li>`;
+        if (a.ddAth != null) html += `<li>Veränderung vom ATH: <strong>${formatPercentVal(a.ddAth)}</strong></li>`;
+        html += `</ul>`;
+        html += `<h4>Berechnungsbasis</h4><p>${a.pointCount} Tagesdaten, Zeitraum ${a.earliest ? formatDate(a.earliest) : '?'} bis ${a.latest ? formatDate(a.latest) : '?'}.</p>`;
+        return { title: 'Allzeithoch (ATH)', html };
+    }
+
+    function openInfoModal(type) {
+        let r;
+        if (type === 'kgv') r = buildKgvInfoStandard();
+        else if (type === 'kbv') r = buildKbvInfoStandard();
+        else if (type === 'bubble-kgv') r = buildBubbleKgvInfo();
+        else if (type === 'bubble-kbv') r = buildBubbleKbvInfo();
+        else if (type === 'ath') r = buildAthInfo();
+        else return;
+        
+        modalTitle.textContent = r.title;
+        modalContent.innerHTML = r.html;
+        
+        modalContent.scrollTop = 0;
+        
+        infoModal.classList.add('visible');
+        if (window.lucide) lucide.createIcons();
+    }
+    
+    modalClose.addEventListener('click', function() { infoModal.classList.remove('visible'); });
+
+    resultBox.addEventListener('click', function(e) {
+        const icon = e.target.closest('.info-icon');
+        if (icon) { e.stopPropagation(); openInfoModal(icon.dataset.info); }
+    });
+
+    function getDefaultDate() {
+        const now = new Date();
+        return `${now.getFullYear()}-01-01`;
+    }
+
+    function formatAmount(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatAmountWithCurrency(v, c) { const a = formatAmount(v); return c ? `${a} ${c}` : a; }
+    function formatPercentVal(v) { if (v == null || isNaN(v)) return '–'; return v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %'; }
+    function formatPercentHtml(v) { if (v == null || isNaN(v)) return '–'; const cls = v < 0 ? 'negative' : 'positive'; return `<span class="${cls}">${formatPercentVal(v)}</span>`; }
+    function formatChangeHtml(abs, pct, c) {
+        if (abs == null || isNaN(abs)) return '–';
+        const cls = abs < 0 ? 'negative' : 'positive';
+        const sign = abs >= 0 ? '+' : '';
+        const pctStr = pct != null && !isNaN(pct) ? ` (${sign}${formatPercentVal(pct)})` : '';
+        return `<span class="${cls}">${sign}${formatAmount(abs)} ${c}${pctStr}</span>`;
+    }
+    function formatDate(d) { if (!d) return '–'; return d.toLocaleDateString('de-DE'); }
+    function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+    function formatMarketCap(value, currency) {
+        if (value == null || isNaN(value)) return null;
+        const cur = currency || '';
+        if (value >= 1e12) return (value / 1e12).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bio. ' + cur;
+        if (value >= 1e9) return (value / 1e9).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mrd. ' + cur;
+        if (value >= 1e6) return (value / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mio. ' + cur;
+        return formatAmountWithCurrency(value, cur);
+    }
+
+    function validateDateInput(raw) {
+        raw = (raw || '').trim();
+        if (raw === '') return { ok: true, value: getDefaultDate(), isDefault: true };
+        if (dateInput.validity && dateInput.validity.badInput) return { ok: false, message: 'Ungültiges Datum. Bitte TT.MM.JJJJ eingeben.' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { ok: false, message: `Format ungültig: "${raw}". Bitte TT.MM.JJJJ.` };
+        const [y, m, d] = raw.split('-').map(Number);
+        const test = new Date(Date.UTC(y, m-1, d));
+        if (test.getUTCFullYear() !== y || test.getUTCMonth() !== m-1 || test.getUTCDate() !== d) return { ok: false, message: `Datum ${d}.${m}.${y} existiert nicht.` };
+        if (y < 1900) return { ok: false, message: `Jahr ${y} zu weit zurück.` };
+        const now = new Date(); const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        if (test.getTime() > todayUtc) return { ok: false, message: 'Datum liegt in der Zukunft.' };
+        return { ok: true, value: raw, isDefault: false };
+    }
+    function validateDateString(raw) {
+        raw = (raw || '').trim();
+        if (raw === '') return { ok: false, message: 'Bitte ein Kaufdatum eingeben.' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { ok: false, message: 'Format TT.MM.JJJJ erforderlich.' };
+        const [y, m, d] = raw.split('-').map(Number);
+        const test = new Date(Date.UTC(y, m-1, d));
+        if (test.getUTCFullYear() !== y || test.getUTCMonth() !== m-1 || test.getUTCDate() !== d) return { ok: false, message: `Datum ${d}.${m}.${y} existiert nicht.` };
+        if (y < 1900) return { ok: false, message: 'Jahr zu weit zurück.' };
+        const now = new Date(); const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        if (test.getTime() > todayUtc) return { ok: false, message: 'Datum liegt in der Zukunft.' };
+        return { ok: true, value: raw };
+    }
+    function showDateError(msg) {
+        resultBox.style.display = 'block';
+        resultBox.innerHTML = `<div class="error-box"><div class="error-title">Ungültiges Kaufdatum</div><div>${escapeHtml(msg)}</div></div>`;
+        dateInput.classList.add('input-error'); dateInput.focus();
+    }
+    function clearDateError() { dateInput.classList.remove('input-error'); }
+    dateInput.addEventListener('input', clearDateError);
+
+    function loadHistory() {
+        try {
+            const raw = localStorage.getItem(HISTORY_KEY);
+            if (!raw) return [];
+            const arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return [];
+            return arr.map(e => ({ symbol: e.symbol || '', name: e.name || e.symbol || '', buyDate: (typeof e.buyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.buyDate)) ? e.buyDate : null })).filter(e => e.symbol);
+        } catch (e) { return []; }
+    }
+    function saveHistory(arr) { localStorage.setItem(HISTORY_KEY, JSON.stringify(arr.slice(0, HISTORY_MAX))); }
+
+    function getDeletedDefaults() {
+        try { return JSON.parse(localStorage.getItem(DELETED_DEFAULTS_KEY) || '[]'); } catch(e) { return []; }
+    }
+    function addDeletedDefault(symbol) {
+        const deleted = getDeletedDefaults();
+        if (!deleted.includes(symbol.toUpperCase())) { deleted.push(symbol.toUpperCase()); localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted)); }
+    }
+    function removeDeletedDefault(symbol) {
+        const deleted = getDeletedDefaults().filter(s => s !== symbol.toUpperCase());
+        localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(deleted));
+    }
+
+    function getHistoryWithDefaultsFiltered() {
+        const deleted = getDeletedDefaults();
+        const stored = loadHistory();
+        const storedMap = {};
+        stored.forEach(e => { storedMap[e.symbol.toUpperCase()] = e; });
+        const defaults = DEFAULT_ENTRIES.filter(d => !deleted.includes(d.symbol.toUpperCase())).map(d => {
+            const match = storedMap[d.symbol.toUpperCase()];
+            return { symbol: d.symbol, name: d.name, buyDate: match && match.buyDate ? match.buyDate : d.buyDate, isDefault: true };
+        });
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        const custom = stored.filter(e => !defaultSymbols.includes(e.symbol.toUpperCase())).map(e => ({ ...e, isDefault: false }));
+        return defaults.concat(custom).slice(0, HISTORY_MAX);
+    }
+
+    function normalizeName(name) { return String(name || '').replace(/^[\s\p{P}]+/u, '').trim(); }
+    function sortByName(rows) {
+        return rows.sort((a, b) => {
+            const aIsIndex = (a.symbol || '').startsWith('^');
+            const bIsIndex = (b.symbol || '').startsWith('^');
+            if (aIsIndex !== bIsIndex) return aIsIndex ? 1 : -1;
+            const an = normalizeName(a.name || a.symbol || '');
+            const bn = normalizeName(b.name || b.symbol || '');
+            return an.localeCompare(bn, 'de', { sensitivity: 'base', numeric: true });
+        });
+    }
+
+    function findEntry(symbol) {
+        const up = symbol.toUpperCase();
+        return getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === up) || null;
+    }
+
+    function upsertHistoryEntry(symbol, name, buyDate) {
+        if (!symbol) return;
+        let stored = loadHistory();
+        stored = stored.filter(e => e.symbol.toUpperCase() !== symbol.toUpperCase());
+        stored.push({ symbol, name: name || symbol, buyDate: buyDate || null });
+        saveHistory(stored);
+        renderHistory();
+        if (!suppressTableRender) renderManageTable();
+    }
+
+    function deleteHistoryEntry(symbol) {
+        if (!symbol) return;
+        const up = symbol.toUpperCase();
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        if (defaultSymbols.includes(up)) addDeletedDefault(up);
+        const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== up);
+        saveHistory(stored);
+        pendingDeleteSymbol = null;
+        renderHistory(); renderManageTable();
+    }
+
+    function updateDeleteButton() {
+        if (!pendingDeleteSymbol) { deleteBtn.disabled = true; deleteBtn.title = 'Zuerst einen Eintrag aus der Tickerauswahl wählen'; return; }
+        deleteBtn.disabled = false;
+        deleteBtn.title = 'Eintrag „' + pendingDeleteSymbol + '" löschen';
+    }
+
+    function renderHistory() {
+        const arr = sortByName(getHistoryWithDefaultsFiltered());
+        while (historySelect.options.length > 1) historySelect.remove(1);
+        for (const entry of arr) {
+            const opt = document.createElement('option');
+            opt.value = entry.symbol;
+            let label = entry.symbol;
+            if (entry.name && entry.name !== entry.symbol) label += ` – ${entry.name}`;
+            if (entry.buyDate) { const p = entry.buyDate.split('-'); if (p.length === 3) label += ` (${p[2]}.${p[1]}.${p[0]})`; }
+            opt.textContent = label;
+            historySelect.appendChild(opt);
+        }
+        historySelect.disabled = arr.length === 0;
+        if (pendingDeleteSymbol) { const still = arr.some(e => e.symbol.toUpperCase() === pendingDeleteSymbol.toUpperCase()); if (!still) pendingDeleteSymbol = null; }
+        updateDeleteButton();
+    }
+
+    historySelect.addEventListener('change', function() {
+        const val = historySelect.value;
+        if (!val) return;
+        pendingDeleteSymbol = val;
+        updateDeleteButton();
+        const entry = findEntry(val);
+        symbolInput.value = val;
+        dateInput.value = (entry && entry.buyDate) ? entry.buyDate : getDefaultDate();
+        historySelect.value = '';
+        clearDateError();
+        calculate();
+    });
+
+    deleteBtn.addEventListener('click', function() {
+        if (!pendingDeleteSymbol) { alert('Bitte zuerst einen Eintrag aus der Tickerauswahl wählen.'); return; }
+        deleteHistoryEntry(pendingDeleteSymbol);
+        updateDeleteButton();
+    });
+
+    renderHistory();
+
+    function getSortedRows() {
+        const deleted = getDeletedDefaults();
+        const stored = loadHistory();
+        const storedMap = {};
+        stored.forEach(e => { storedMap[e.symbol.toUpperCase()] = e; });
+        const defaultSymbols = DEFAULT_ENTRIES.map(d => d.symbol.toUpperCase());
+        const rows = [];
+        DEFAULT_ENTRIES.forEach(d => {
+            if (deleted.includes(d.symbol.toUpperCase())) return;
+            const match = storedMap[d.symbol.toUpperCase()];
+            rows.push({ symbol: d.symbol, name: d.name, buyDate: match && match.buyDate ? match.buyDate : d.buyDate, isDefault: true });
+        });
+        stored.forEach(e => {
+            if (defaultSymbols.includes(e.symbol.toUpperCase())) return;
+            rows.push({ ...e, isDefault: false });
+        });
+        return sortByName(rows);
+    }
+
+    function renderManageTable() {
+        const active = document.activeElement;
+        const activeSymbol = active && active.dataset ? active.dataset.rowSymbol : null;
+        const activeField = active && active.dataset ? active.dataset.field : null;
+
+        manageTableBody.innerHTML = '';
+        const rows = getSortedRows();
+        for (const entry of rows) {
+            const tr = document.createElement('tr');
+            tr.dataset.symbol = entry.symbol;
+
+            const tdName = document.createElement('td');
+            tdName.className = 'col-name';
+            tdName.dataset.label = 'Name';
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = entry.name || entry.symbol;
+            nameInput.readOnly = true;
+            tdName.appendChild(nameInput);
+
+            const tdTicker = document.createElement('td');
+            tdTicker.className = 'col-ticker';
+            tdTicker.dataset.label = 'Ticker';
+            const tickerInput = document.createElement('input');
+            tickerInput.type = 'text';
+            tickerInput.value = entry.symbol;
+            tickerInput.dataset.rowSymbol = entry.symbol;
+            tickerInput.dataset.field = 'ticker';
+            tdTicker.appendChild(tickerInput);
+
+            const tdDate = document.createElement('td');
+            tdDate.className = 'col-date';
+            tdDate.dataset.label = 'Kaufdatum';
+            const dateInputEl = document.createElement('input');
+            dateInputEl.type = 'date';
+            dateInputEl.value = entry.buyDate || '';
+            dateInputEl.dataset.rowSymbol = entry.symbol;
+            dateInputEl.dataset.field = 'date';
+            tdDate.appendChild(dateInputEl);
+
+            const tdSmaD = document.createElement('td');
+            tdSmaD.className = 'col-sma';
+            tdSmaD.dataset.label = '200 Tage';
+            tdSmaD.innerHTML = '<span class="sma-val na">–</span>';
+
+            const tdSmaW = document.createElement('td');
+            tdSmaW.className = 'col-sma';
+            tdSmaW.dataset.label = '200 Wochen';
+            tdSmaW.innerHTML = '<span class="sma-val na">–</span>';
+
+            const tdActions = document.createElement('td');
+            tdActions.className = 'col-actions';
+            tdActions.dataset.label = 'Aktion';
+            const actions = document.createElement('div');
+            actions.className = 'cell-actions';
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button'; saveBtn.className = 'save'; saveBtn.title = 'Speichern';
+            saveBtn.innerHTML = '<i data-lucide="check"></i>';
+
+            function markDirty() {
+                if (!saveBtn.classList.contains('dirty')) {
+                    saveBtn.classList.add('dirty');
+                    saveBtn.title = 'Ungespeicherte Änderung – jetzt speichern';
+                }
+            }
+            tickerInput.addEventListener('input', markDirty);
+            dateInputEl.addEventListener('input', markDirty);
+            dateInputEl.addEventListener('change', markDirty);
+
+            async function handleBlurSave() {
+                if (!saveBtn.classList.contains('dirty')) return;
+                suppressTableRender = true;
+                try {
+                    await handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value);
+                } finally {
+                    suppressTableRender = false;
+                    saveBtn.classList.remove('dirty');
+                }
+            }
+            tickerInput.addEventListener('blur', handleBlurSave);
+            dateInputEl.addEventListener('blur', handleBlurSave);
+
+            saveBtn.addEventListener('click', async function() {
+                suppressTableRender = false;
+                await handleSaveRow(entry.symbol, tickerInput.value, dateInputEl.value);
+            });
+
+            actions.appendChild(saveBtn);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button'; delBtn.className = 'del'; delBtn.title = 'Löschen';
+            delBtn.innerHTML = '<i data-lucide="trash-2"></i>';
+            delBtn.addEventListener('click', () => handleDeleteRow(entry.symbol));
+            actions.appendChild(delBtn);
+            tdActions.appendChild(actions);
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdTicker);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdSmaD);
+            tr.appendChild(tdSmaW);
+            tr.appendChild(tdActions);
+            manageTableBody.appendChild(tr);
+        }
+        if (window.lucide) lucide.createIcons();
+        
+        setTimeout(() => populateSMAValues(), 100);
+        
+        if (activeSymbol && activeField) {
+            const el = manageTableBody.querySelector(`tr[data-symbol="${CSS.escape(activeSymbol)}"] input[data-field="${activeField}"]`);
+            if (el) { try { el.focus(); } catch(e) {} }
+        }
+    }
+
+    function setManageStatus(text, isError) { manageStatus.textContent = text || ''; manageStatus.style.color = isError ? '#dc3545' : '#198754'; }
+
+    async function resolveNameForTicker(rawTicker) {
+        const input = (rawTicker || '').trim().toUpperCase();
+        if (!input) throw new Error('Bitte einen Ticker eingeben.');
+        const resolved = await lookupSymbol(input);
+        return { symbol: resolved.symbol || input, name: resolved.name || resolved.symbol || input };
+    }
+
+    async function handleAddRow(rawTicker, rawDate) {
+        setManageStatus('', false);
+        const ticker = (rawTicker || '').trim().toUpperCase();
+        let dateStr = (rawDate || '').trim();
+        if (!ticker) { setManageStatus('Bitte einen Ticker eingeben.', true); return; }
+        if (!dateStr) dateStr = getDefaultDate();
+        const dc = validateDateString(dateStr);
+        if (!dc.ok) { setManageStatus(dc.message, true); return; }
+        const existing = getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === ticker);
+        if (existing) { setManageStatus('Der Ticker „' + ticker + '" ist bereits vorhanden.', true); return; }
+        setManageStatus('Name wird ermittelt…', false);
+        try {
+            const resolved = await resolveNameForTicker(ticker);
+            const up = resolved.symbol.toUpperCase();
+            if (getHistoryWithDefaultsFiltered().some(e => e.symbol.toUpperCase() === up)) { setManageStatus('Der Ticker „' + resolved.symbol + '" ist bereits vorhanden.', true); return; }
+            removeDeletedDefault(up);
+            suppressTableRender = false;
+            upsertHistoryEntry(resolved.symbol, resolved.name, dc.value);
+            symbolInput.value = resolved.symbol; dateInput.value = dc.value;
+            newTicker.value = ''; newDate.value = getDefaultDate();
+            setManageStatus('Eintrag „' + resolved.symbol + '“ gesichert.', false);
+            calculate();
+        } catch (err) { setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true); }
+    }
+
+    async function handleSaveRow(originalSymbol, rawTicker, rawDate) {
+        setManageStatus('', false);
+        const ticker = (rawTicker || '').trim().toUpperCase();
+        let dateStr = (rawDate || '').trim();
+        if (!dateStr) dateStr = getDefaultDate();
+        const dc = validateDateString(dateStr);
+        if (!dc.ok) { setManageStatus(dc.message, true); return; }
+        if (!ticker) { setManageStatus('Bitte einen Ticker eingeben.', true); return; }
+        const existing = getHistoryWithDefaultsFiltered().find(e => e.symbol.toUpperCase() === ticker && e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
+        if (existing) { setManageStatus('Der Ticker „' + ticker + '" ist bereits vorhanden.', true); return; }
+        try {
+            let newName;
+            if (ticker.toUpperCase() === originalSymbol.toUpperCase()) {
+                const e = findEntry(originalSymbol); newName = e ? e.name : originalSymbol;
+            } else {
+                setManageStatus('Name wird ermittelt…', false);
+                const resolved = await resolveNameForTicker(ticker);
+                newName = resolved.name;
+            }
+            if (ticker.toUpperCase() !== originalSymbol.toUpperCase()) {
+                const stored = loadHistory().filter(e => e.symbol.toUpperCase() !== originalSymbol.toUpperCase());
+                saveHistory(stored);
+                smaCache = {};
+            }
+            removeDeletedDefault(ticker.toUpperCase());
+            upsertHistoryEntry(ticker, newName, dc.value);
+            setManageStatus('Eintrag „' + ticker + '“ aktualisiert.', false);
+        } catch (err) { setManageStatus('Name konnte nicht ermittelt werden: ' + err.message, true); }
+    }
+
+    function handleDeleteRow(symbol) {
+        setManageStatus('', false);
+        if (!confirm('Eintrag „' + symbol + '“ dauerhaft löschen?')) return;
+        deleteHistoryEntry(symbol);
+        setManageStatus('Eintrag „' + symbol + '“ gelöscht.', false);
+    }
+
+    dateInput.value = getDefaultDate();
+    newDate.value = getDefaultDate();
+
+    newSaveBtn.addEventListener('click', () => handleAddRow(newTicker.value, newDate.value));
+    newTicker.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); } });
+    newDate.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddRow(newTicker.value, newDate.value); } });
+
+    renderManageTable();
+    if (window.lucide) lucide.createIcons();
+
+    const PROXY = 'https://proxy.cors.dev/';
+
+    function looksLikeIsin(s) { return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(s.toUpperCase()); }
+
+    async function lookupSymbol(query) {
+        const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=1&newsCount=0`;
+        const resp = await fetch(PROXY + url, { credentials: 'omit' });
+        if (!resp.ok) throw new Error(`Yahoo-Suche fehlgeschlagen: HTTP ${resp.status}`);
+        const json = await resp.json();
+        if (!json.quotes || json.quotes.length === 0) throw new Error(`Kein Yahoo-Treffer für "${query}".`);
+        const q = json.quotes[0];
+        if (!q.symbol) throw new Error(`Kein Symbol für "${query}".`);
+        return { symbol: q.symbol, name: q.longname || q.shortname || q.symbol, exchDisp: q.exchDisp || null };
+    }
+
+    async function fetchYahooChart(symbol, range, interval) {
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval || '1d'}&range=${range}`;
+        const resp = await fetch(PROXY + url, { credentials: 'omit' });
+        if (!resp.ok) throw new Error(`Yahoo-Proxy-Fehler: HTTP ${resp.status}`);
+        const json = await resp.json();
+        if (!json.chart || !json.chart.result || json.chart.result.length === 0) throw new Error('Keine Daten für dieses Symbol.');
+        return json.chart.result[0];
+    }
+
+    function extractMarketCap(html) {
+        let m = html.match(/title="Market Cap \(intraday\)".*?title="([^"]+)"/s);
+        if (m) return m[1];
+        m = html.match(/Market Cap[^<]*<\/p>\s*<p[^>]*class="value[^"]*"[^>]*>([^<]+)/i);
+        if (m) return m[1].trim();
+        m = html.match(/data-field="marketCap"[^>]*>([^<]+)<\/fin-streamer>/i);
+        if (m) return m[1].trim();
+        return null;
+    }
+    function extractPE(html) {
+        let m = html.match(/title="PE Ratio \(TTM\)".*?title="([^"]+)"/s);
+        if (m) return m[1];
+        m = html.match(/Trailing P\/E[^0-9]*([0-9.,]+)/i);
+        if (m) return m[1];
+        m = html.match(/data-field="trailingPE"[^>]*>([^<]+)<\/fin-streamer>/i);
+        if (m) return m[1].trim();
+        return null;
+    }
+    function extractPB(html) {
+        let m = html.match(/Price\/Book<\/td>\s*<td[^>]*>([^<]+)/i);
+        if (m) return m[1].trim();
+        m = html.match(/Price to Book[^0-9]*([0-9.,]+)/i);
+        if (m) return m[1];
+        m = html.match(/Price\/Book \(mrq\)[\s\S]*?<td[^>]*>([^<]+)<\/td>/i);
+        if (m) return m[1].trim();
+        return null;
+    }
+    function parseScrapedNumber(str, isMarketCap) {
+        if (!str) return null;
+        let s = String(str).trim();
+        if (/^N\/A$/i.test(s) || s === '' || s === '-' || s === '--') return null;
+        if (isMarketCap) {
+            const suffixMatch = s.match(/^([\d.,]+)\s*([TBMK])?$/i);
+            if (suffixMatch) {
+                let numStr = suffixMatch[1], val;
+                if (numStr.includes(',') && numStr.includes('.')) {
+                    const lastComma = numStr.lastIndexOf(','), lastDot = numStr.lastIndexOf('.');
+                    val = lastComma > lastDot ? parseFloat(numStr.replace(/\./g, '').replace(',', '.')) : parseFloat(numStr.replace(/,/g, ''));
+                } else if (numStr.includes(',')) {
+                    val = (numStr.match(/,/g) || []).length > 1 ? parseFloat(numStr.replace(/,/g, '')) : parseFloat(numStr.replace(',', '.'));
+                } else val = parseFloat(numStr);
+                if (isNaN(val)) return null;
+                const sfx = (suffixMatch[2] || '').toUpperCase();
+                if (sfx === 'T') val *= 1e12;
+                else if (sfx === 'B') val *= 1e9;
+                else if (sfx === 'M') val *= 1e6;
+                else if (sfx === 'K') val *= 1e3;
+                return val;
+            }
+            return null;
+        }
+        let val;
+        if (s.includes(',') && s.includes('.')) {
+            const lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
+            val = lastComma > lastDot ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : parseFloat(s.replace(/,/g, ''));
+        } else if (s.includes(',')) val = parseFloat(s.replace(',', '.'));
+        else val = parseFloat(s);
+        return isNaN(val) ? null : val;
+    }
+
+    async function fetchYahooQuotePage(symbol) {
+        try {
+            const target = `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}`;
+            const resp = await fetch(PROXY + target, { credentials: 'omit' });
+            if (!resp.ok) return { html: null };
+            return { html: await resp.text() };
+        } catch (e) { return { html: null }; }
+    }
+    async function fetchYahooKeyStatsPage(symbol) {
+        try {
+            const target = `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/key-statistics`;
+            const resp = await fetch(PROXY + target, { credentials: 'omit' });
+            if (!resp.ok) return { html: null };
+            return { html: await resp.text() };
+        } catch (e) { return { html: null }; }
+    }
+
+    async function fetchFundamentalsFromWeb(symbol) {
+        if (/[\^=]/.test(symbol) || symbol.endsWith('=F') || symbol.endsWith('=X')) {
+            return { pe: null, pb: null, mcap: null };
+        }
+        const [quoteResult, statsResult] = await Promise.allSettled([
+            fetchYahooQuotePage(symbol),
+            fetchYahooKeyStatsPage(symbol)
+        ]);
+        let pe = null, mcap = null, pb = null;
+        if (quoteResult.status === 'fulfilled' && quoteResult.value.html) {
+            const html = quoteResult.value.html;
+            if (html.length > 5000 && !/consent\.yahoo\.com/i.test(html.slice(0, 2000))) {
+                mcap = parseScrapedNumber(extractMarketCap(html), true);
+                pe = parseScrapedNumber(extractPE(html), false);
+            }
+        }
+        if (statsResult.status === 'fulfilled' && statsResult.value.html) {
+            const html = statsResult.value.html;
+            if (html.length > 5000 && !/consent\.yahoo\.com/i.test(html.slice(0, 2000))) {
+                pb = parseScrapedNumber(extractPB(html), false);
+            }
+        }
+        return { pe, pb, mcap };
+    }
+
+    async function fetchAthHistory(symbol) {
+        let data = await fetchYahooChart(symbol, '10y', '1d');
+        let timestamps = data.timestamp || [], closes = (data.indicators.quote[0] || {}).close || [];
+        if (timestamps.filter((t, i) => closes[i] != null && closes[i] > 0).length < 20) {
+            data = await fetchYahooChart(symbol, '5y', '1d');
+            timestamps = data.timestamp || []; closes = (data.indicators.quote[0] || {}).close || [];
+        }
+        const points = [];
+        for (let i = 0; i < timestamps.length; i++) if (closes[i] != null && closes[i] > 0) points.push({ ts: timestamps[i], close: closes[i] });
+        let ath = 0, athDate = null;
+        for (const p of points) if (p.close > ath) { ath = p.close; athDate = new Date(p.ts * 1000); }
+        return { ath, athDate, pointCount: points.length, earliest: points.length > 0 ? new Date(points[0].ts * 1000) : null, latest: points.length > 0 ? new Date(points[points.length - 1].ts * 1000) : null, points, meta: data.meta };
+    }
+
+    async function fetchWeeklyHistory(symbol) {
+        try {
+            const data = await fetchYahooChart(symbol, '10y', '1wk');
+            const ts = data.timestamp || [], cl = (data.indicators.quote[0] || {}).close || [];
+            const pts = [];
+            for (let i = 0; i < ts.length; i++) if (cl[i] != null && cl[i] > 0) pts.push({ ts: ts[i], close: cl[i] });
+            return pts;
+        } catch (e) { return []; }
+    }
+
+    function calcSMA(points, period) {
+        if (!points || points.length < period) return [];
+        const res = [];
+        for (let i = period - 1; i < points.length; i++) {
+            let sum = 0; for (let j = i - period + 1; j <= i; j++) sum += points[j].close;
+            res.push({ ts: points[i].ts, value: sum / period });
+        }
+        return res;
+    }
+
+    function calcDrawdown(current, ref) { if (!ref || ref <= 0) return null; return ((current - ref) / ref) * 100; }
+
+    async function populateSMAValues() {
+        const rows = Array.from(manageTableBody.querySelectorAll('tr'));
+        for (const tr of rows) {
+            const symbol = tr.dataset.symbol;
+            if (!symbol) continue;
+            const tdSmaD = tr.querySelector('td[data-label="200 Tage"]');
+            const tdSmaW = tr.querySelector('td[data-label="200 Wochen"]');
+            if (!tdSmaD || !tdSmaW) continue;
+            
+            if (smaCache[symbol]) {
+                renderSMACell(tdSmaD, smaCache[symbol].sma200d);
+                renderSMACell(tdSmaW, smaCache[symbol].sma200w);
+                continue;
+            }
+            
+            try {
+                await new Promise(r => setTimeout(r, 300));
+                const dailyData = await fetchYahooChart(symbol, '2y', '1d');
+                const dailyCloses = (dailyData.indicators.quote[0] || {}).close || [];
+                const dailyTs = dailyData.timestamp || [];
+                const dailyPoints = [];
+                for (let i = 0; i < dailyTs.length; i++) if (dailyCloses[i] != null && dailyCloses[i] > 0) dailyPoints.push({ ts: dailyTs[i], close: dailyCloses[i] });
+                
+                const sma200dArr = calcSMA(dailyPoints, 200);
+                const currentPrice = dailyData.meta.regularMarketPrice;
+                
+                let sma200dPct = null;
+                if (sma200dArr.length > 0 && currentPrice != null && sma200dArr[sma200dArr.length - 1].value > 0) {
+                    sma200dPct = ((currentPrice - sma200dArr[sma200dArr.length - 1].value) / sma200dArr[sma200dArr.length - 1].value) * 100;
+                }
+                
+                const weeklyData = await fetchYahooChart(symbol, '10y', '1wk');
+                const weeklyCloses = (weeklyData.indicators.quote[0] || {}).close || [];
+                const weeklyTs = weeklyData.timestamp || [];
+                const weeklyPoints = [];
+                for (let i = 0; i < weeklyTs.length; i++) if (weeklyCloses[i] != null && weeklyCloses[i] > 0) weeklyPoints.push({ ts: weeklyTs[i], close: weeklyCloses[i] });
+                
+                const sma200wArr = calcSMA(weeklyPoints, 200);
+                let sma200wPct = null;
+                if (sma200wArr.length > 0 && currentPrice != null && sma200wArr[sma200wArr.length - 1].value > 0) {
+                    sma200wPct = ((currentPrice - sma200wArr[sma200wArr.length - 1].value) / sma200wArr[sma200wArr.length - 1].value) * 100;
+                }
+                
+                smaCache[symbol] = { sma200d: sma200dPct, sma200w: sma200wPct };
+                renderSMACell(tdSmaD, sma200dPct);
+                renderSMACell(tdSmaW, sma200wPct);
+            } catch (e) {
+                console.warn('Fehler beim Laden der SMA-Werte für', symbol, e);
+                renderSMACell(tdSmaD, null);
+                renderSMACell(tdSmaW, null);
+            }
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSMACell(td, pct) {
+        if (pct == null || isNaN(pct)) { td.innerHTML = '<span class="sma-val na">–</span>'; return; }
+        const rounded = Math.round(pct);
+        const isPos = rounded >= 0;
+        const cls = isPos ? 'pos' : 'neg';
+        const iconName = isPos ? 'arrow-up' : 'arrow-down';
+        const sign = rounded > 0 ? '+' : '';
+        td.innerHTML = `<span class="sma-val ${cls}" title="Prozentuale Abweichung des aktuellen Kurses vom 200er Durchschnitt">${sign}${rounded} % <i data-lucide="${iconName}"></i></span>`;
+    }
+
+    let chartState = {
+        show200Day: true, show200Week: false,
+        athDateTs: null, buyDateTs: null,
+        dailyPoints: [], weeklyPoints: [],
+        sma200Day: [], sma200Week: [],
+        chartStartTs: null, sliderTs: null,
+        currentPrice: null, currentPe: null, currentPb: null,
+        eps: null, bookValuePerShare: null,
+        selectedPrice: null, selectedDate: null,
+        athData: null, currency: ''
+    };
+
+    function drawChart(canvas, points, options) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !points || points.length < 2) return;
+        const opts = options || {};
+        const startTs = opts.chartStartTs != null ? opts.chartStartTs : points[0].ts;
+        const filtered = points.filter(p => p.ts >= startTs);
+        const data = filtered.length >= 2 ? filtered : points;
+        const cssWidth = canvas.clientWidth || 600, cssHeight = 240;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(cssWidth * dpr); canvas.height = Math.round(cssHeight * dpr);
+        canvas.style.height = cssHeight + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const W = cssWidth, H = cssHeight;
+        let min = Infinity, max = -Infinity;
+        for (const p of data) { if (p.close < min) min = p.close; if (p.close > max) max = p.close; }
+        const allLines = [].concat(opts.sma200Day || []).concat(opts.sma200Week || []);
+        for (const p of allLines) { if (p.value < min) min = p.value; if (p.value > max) max = p.value; }
+        if (min === max) { min -= 1; max += 1; }
+        const span = max - min;
+        ctx.font = '10px system-ui, sans-serif';
+        const priceLabels = [];
+        for (let i = 0; i <= 4; i++) priceLabels.push(formatAmount(max - (span / 4) * i));
+        let maxW = 0; for (const l of priceLabels) maxW = Math.max(maxW, ctx.measureText(l).width);
+        const padL = Math.ceil(maxW) + 8, padR = 8, padT = 12, yearRowH = 14, dateRowH = 14;
+        const padB = yearRowH + dateRowH + 4;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.clearRect(0, 0, W, H);
+        const t0 = data[0].ts, t1 = data[data.length - 1].ts, tSpan = t1 - t0 || 1;
+        function xOf(ts) { return padL + ((ts - t0) / tSpan) * plotW; }
+        function yOf(p) { return padT + (1 - (p - min) / span) * plotH; }
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#6c757d'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+        for (let i = 0; i <= 4; i++) {
+            const y = padT + (plotH / 4) * i;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+            ctx.fillText(priceLabels[i], padL - 4, y);
+        }
+        const sy = new Date(t0 * 1000).getFullYear(), ey = new Date(t1 * 1000).getFullYear();
+        const yp = [];
+        for (let y = sy + 1; y <= ey; y++) { const j = Date.UTC(y, 0, 1) / 1000; if (j < t0 || j > t1) continue; yp.push({ year: y, x: xOf(j) }); }
+        ctx.strokeStyle = '#e0e0e0';
+        for (const p of yp) { ctx.beginPath(); ctx.moveTo(p.x, padT); ctx.lineTo(p.x, padT + plotH); ctx.stroke(); }
+        ctx.fillStyle = '#6c757d'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        const yearY = padT + plotH + 3;
+        for (const p of yp) ctx.fillText(String(p.year), p.x, yearY);
+        if (opts.buyDateTs != null && opts.buyDateTs >= t0 && opts.buyDateTs <= t1) {
+            const x = xOf(opts.buyDateTs);
+            ctx.strokeStyle = '#dc3545'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (opts.athDateTs != null && opts.athDateTs >= t0 && opts.athDateTs <= t1) {
+            const x = xOf(opts.athDateTs);
+            ctx.strokeStyle = '#198754'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (opts.show200Day && opts.sma200Day && opts.sma200Day.length > 1) {
+            ctx.strokeStyle = '#ffc107'; ctx.lineWidth = 1.5; ctx.beginPath(); let first = true;
+            for (const p of opts.sma200Day) { if (p.ts < t0 || p.ts > t1) continue; const x = xOf(p.ts), y = yOf(p.value); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }
+            ctx.stroke();
+        }
+        if (opts.show200Week && opts.sma200Week && opts.sma200Week.length > 1) {
+            ctx.strokeStyle = '#fd7e14'; ctx.lineWidth = 1.5; ctx.beginPath(); let first = true;
+            for (const p of opts.sma200Week) { if (p.ts < t0 || p.ts > t1) continue; const x = xOf(p.ts), y = yOf(p.value); if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }
+            ctx.stroke();
+        }
+        ctx.strokeStyle = '#0d6efd'; ctx.lineWidth = 1.5; ctx.beginPath();
+        for (let i = 0; i < data.length; i++) { const x = xOf(data[i].ts), y = yOf(data[i].close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.stroke();
+        ctx.lineTo(xOf(data[data.length - 1].ts), padT + plotH); ctx.lineTo(xOf(data[0].ts), padT + plotH); ctx.closePath();
+        ctx.fillStyle = 'rgba(13, 110, 253, 0.06)'; ctx.fill();
+        if (opts.sliderTs != null && opts.sliderTs >= t0 && opts.sliderTs <= t1) {
+            const x = xOf(opts.sliderTs);
+            ctx.strokeStyle = '#0d6efd'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+            let nearest = data[0];
+            for (const p of data) { if (Math.abs(p.ts - opts.sliderTs) < Math.abs(nearest.ts - opts.sliderTs)) nearest = p; }
+            const y = yOf(nearest.close);
+            ctx.fillStyle = '#0d6efd'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 2 * Math.PI); ctx.fill();
+        }
+        ctx.fillStyle = '#6c757d'; ctx.textBaseline = 'top';
+        const dateY = yearY + yearRowH;
+        ctx.textAlign = 'left'; ctx.fillText(formatDate(new Date(t0 * 1000)), padL, dateY);
+        ctx.textAlign = 'right'; ctx.fillText(formatDate(new Date(t1 * 1000)), W - padR, dateY);
+    }
+
+    function updateBubbleLayout(bubble) {
+        if (!bubble) return;
+        const basic = bubble.querySelector('.tb-basic');
+        const ratios = bubble.querySelector('.tb-ratios');
+        if (!basic || !ratios) return;
+        const basicRect = basic.getBoundingClientRect();
+        const ratiosRect = ratios.getBoundingClientRect();
+        const sameLine = Math.abs(basicRect.top - ratiosRect.top) < 5;
+        bubble.classList.toggle('two-line', !sameLine);
+    }
+
+    function setupSlider(points) {
+        const slider = document.getElementById('chartSlider');
+        const sliderDate = document.getElementById('chartSliderDate');
+        if (!slider || !sliderDate) return;
+        const startTs = chartState.chartStartTs != null ? chartState.chartStartTs : points[0].ts;
+        const filtered = points.filter(p => p.ts >= startTs);
+        const data = filtered.length >= 2 ? filtered : points;
+        slider.min = 0;
+        slider.max = data.length - 1;
+        slider.value = data.length - 1;
+        function updateFromSlider() {
+            const idx = parseInt(slider.value, 10);
+            const p = data[Math.min(idx, data.length - 1)];
+            chartState.sliderTs = p.ts;
+            chartState.selectedPrice = p.close;
+            chartState.selectedDate = new Date(p.ts * 1000);
+            sliderDate.textContent = formatDate(new Date(p.ts * 1000));
+            const bubble = document.getElementById('chartTooltipBubble');
+            if (bubble) {
+                const kgvVal = (chartState.eps != null && chartState.eps > 0) ? formatAmount(p.close / chartState.eps) : '-';
+                const kbvVal = (chartState.bookValuePerShare != null && chartState.bookValuePerShare > 0) ? formatAmount(p.close / chartState.bookValuePerShare) : '-';
+                const priceStr = formatAmount(p.close);
+                const dateStr = formatDate(new Date(p.ts * 1000));
+                bubble.innerHTML = `
+                    <span class="tb-content">
+                        <span class="tb-basic"><span class="tb-price">${priceStr}</span><span class="tb-sep">·</span><span>${dateStr}</span></span>
+                        <span class="tb-ratios">
+                            <span class="tb-sep tb-sep-after-date">|</span>
+                            <span class="tb-ratio">KGV: ${kgvVal} <button type="button" class="info-icon inline" data-info="bubble-kgv" title="Berechnung des KGV anzeigen"><i data-lucide="info"></i></button></span>
+                            <span class="tb-sep">|</span>
+                            <span class="tb-ratio">KBV: ${kbvVal} <button type="button" class="info-icon inline" data-info="bubble-kbv" title="Berechnung des KBV anzeigen"><i data-lucide="info"></i></button></span>
+                        </span>
+                    </span>`;
+                bubble.classList.add('visible');
+                if (window.lucide) lucide.createIcons();
+                requestAnimationFrame(() => updateBubbleLayout(bubble));
+            }
+            const c = document.getElementById('chartKauf');
+            if (c) drawChart(c, chartState.dailyPoints, {
+                chartStartTs: chartState.chartStartTs,
+                buyDateTs: chartState.buyDateTs,
+                athDateTs: chartState.athDateTs,
+                show200Day: chartState.show200Day,
+                show200Week: chartState.show200Week,
+                sma200Day: chartState.sma200Day,
+                sma200Week: chartState.sma200Week,
+                sliderTs: chartState.sliderTs
+            });
+        }
+        slider.oninput = updateFromSlider;
+        updateFromSlider();
+    }
+
+    async function calculate() {
+        const input = symbolInput.value.trim().toUpperCase();
+        if (!input) { alert('Bitte einen Ticker oder eine ISIN eingeben.'); return; }
+        const dc = validateDateInput(dateInput.value);
+        if (!dc.ok) { showDateError(dc.message); return; }
+        clearDateError();
+        const targetDate = dc.value;
+        if (dc.isDefault) dateInput.value = targetDate;
+        calcBtn.disabled = true; calcBtn.textContent = 'Lade...'; resultBox.style.display = 'none';
+        try {
+            let symbol = input, name = null, exchangeHint = null, resolvedFromIsin = false;
+            if (looksLikeIsin(input)) {
+                const r = await lookupSymbol(input); symbol = r.symbol; name = r.name; exchangeHint = r.exchDisp; resolvedFromIsin = true;
+            } else {
+                try { const r = await lookupSymbol(input); if (r.symbol.toUpperCase() === input) { name = r.name; exchangeHint = r.exchDisp; } } catch(e) {}
+            }
+            const currentData = await fetchYahooChart(symbol, '1d', '1d');
+            const meta = currentData.meta;
+            const currentPrice = meta.regularMarketPrice;
+            const currency = meta.currency || '';
+            const prevClose = meta.chartPreviousClose != null ? meta.chartPreviousClose : (meta.previousClose != null ? meta.previousClose : null);
+            const fiftyTwoLow = meta.fiftyTwoWeekLow, fiftyTwoHigh = meta.fiftyTwoWeekHigh;
+            const quoteType = meta.quoteType || meta.instrumentType || '–';
+            if (!name) name = meta.longName || meta.shortName || symbol;
+            const exchCode = meta.exchangeName || meta.exchange || exchangeHint || '–';
+            const exchFull = meta.fullExchangeName || null;
+            const exchangeDisplay = (exchFull && exchFull !== exchCode) ? `${exchCode} (${exchFull})` : exchCode;
+            let changeAbs = null, changePct = null;
+            if (prevClose != null && prevClose > 0 && currentPrice != null) { changeAbs = currentPrice - prevClose; changePct = (changeAbs / prevClose) * 100; }
+            const athInfo = await fetchAthHistory(symbol);
+            if (athInfo.ath === 0) throw new Error('Keine gültigen historischen Kurse für die ATH-Berechnung gefunden.');
+            const fundamentals = await fetchFundamentalsFromWeb(symbol);
+            let priceAtDate = null, actualDateFound = null, targetTsForChart = null;
+            if (targetDate) {
+                const targetTs = new Date(targetDate + 'T23:59:59Z').getTime() / 1000;
+                for (let i = athInfo.points.length - 1; i >= 0; i--) {
+                    if (athInfo.points[i].ts <= targetTs) { priceAtDate = athInfo.points[i].close; actualDateFound = new Date(athInfo.points[i].ts * 1000); targetTsForChart = athInfo.points[i].ts; break; }
+                }
+            }
+            const ddAth = calcDrawdown(currentPrice, athInfo.ath);
+            const ddDate = priceAtDate !== null ? calcDrawdown(currentPrice, priceAtDate) : null;
+            const currentYear = new Date().getFullYear();
+            let chartStartTs = Date.UTC(currentYear - 4, 0, 1) / 1000;
+            const athTs = athInfo.athDate ? Math.floor(athInfo.athDate.getTime() / 1000) : null;
+            if (athTs != null) { const a = Date.UTC(new Date(athTs * 1000).getFullYear(), 0, 1) / 1000; if (a < chartStartTs) chartStartTs = a; }
+            if (targetDate) { const b = Date.UTC(new Date(targetDate + 'T00:00:00Z').getFullYear(), 0, 1) / 1000; if (b < chartStartTs) chartStartTs = b; }
+            if (athInfo.points.length > 0 && chartStartTs < athInfo.points[0].ts) chartStartTs = athInfo.points[0].ts;
+            const sma200Day = calcSMA(athInfo.points, 200);
+            const weeklyPoints = await fetchWeeklyHistory(symbol);
+            const sma200Week = calcSMA(weeklyPoints, 200);
+            chartState.athDateTs = athTs;
+            chartState.buyDateTs = targetTsForChart;
+            chartState.dailyPoints = athInfo.points;
+            chartState.weeklyPoints = weeklyPoints;
+            chartState.sma200Day = sma200Day;
+            chartState.sma200Week = sma200Week;
+            chartState.chartStartTs = chartStartTs;
+            chartState.sliderTs = null;
+            chartState.currentPrice = currentPrice;
+            chartState.currentPe = fundamentals.pe;
+            chartState.currentPb = fundamentals.pb;
+            chartState.eps = (fundamentals.pe != null && fundamentals.pe > 0 && currentPrice != null) ? currentPrice / fundamentals.pe : null;
+            chartState.bookValuePerShare = (fundamentals.pb != null && fundamentals.pb > 0 && currentPrice != null) ? currentPrice / fundamentals.pb : null;
+            chartState.selectedPrice = null;
+            chartState.selectedDate = null;
+            chartState.currency = currency;
+            chartState.athData = {
+                ath: athInfo.ath,
+                athDate: athInfo.athDate,
+                currentPrice: currentPrice,
+                ddAth: ddAth,
+                pointCount: athInfo.pointCount,
+                earliest: athInfo.earliest,
+                latest: athInfo.latest,
+                currency: currency
+            };
+            upsertHistoryEntry(symbol, name, targetDate);
+            resultBox.style.display = 'block';
+            let html = '';
+            if (resolvedFromIsin) html += `<div class="isin-resolved">ISIN <strong>${input}</strong> wurde aufgelöst zu Ticker <strong>${symbol}</strong></div>`;
+            let rangeHtml = '';
+            if (fiftyTwoLow != null && fiftyTwoHigh != null && fiftyTwoHigh > fiftyTwoLow && currentPrice != null) {
+                let pos = (currentPrice - fiftyTwoLow) / (fiftyTwoHigh - fiftyTwoLow);
+                pos = Math.max(0, Math.min(1, pos));
+                rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value" style="display:flex;align-items:center;gap:0.3rem;justify-content:flex-end;"><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoLow)}</span><span class="week-range-bar"><span class="week-range-marker" style="left:${(pos*100).toFixed(1)}%;"></span></span><span style="font-size:0.7rem;color:#6c757d;white-space:nowrap;">${formatAmount(fiftyTwoHigh)}</span></span></div>`;
+            } else { rangeHtml = `<div class="result-item"><span class="result-label">52-Wochen tief/hoch:</span><span class="result-value">–</span></div>`; }
+            let fundamentalsHtml = '';
+            if (fundamentals.pe != null) {
+                fundamentalsHtml += `<div class="result-item"><span class="result-label">KGV (TTM): <button type="button" class="info-icon" data-info="kgv" title="Was bedeutet KGV?"><i data-lucide="info"></i></button></span><span class="result-value">${formatAmount(fundamentals.pe)}</span></div>`;
+            }
+            if (fundamentals.pb != null) {
+                fundamentalsHtml += `<div class="result-item"><span class="result-label">KBV: <button type="button" class="info-icon" data-info="kbv" title="Was bedeutet KBV?"><i data-lucide="info"></i></button></span><span class="result-value">${formatAmount(fundamentals.pb)}</span></div>`;
+            }
+            if (fundamentals.mcap != null) {
+                const mcapStr = formatMarketCap(fundamentals.mcap, currency);
+                if (mcapStr) fundamentalsHtml += `<div class="result-item"><span class="result-label">Marktkapitalisierung:</span><span class="result-value">${mcapStr}</span></div>`;
+            }
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">Ticker / Art:</span><span class="result-value">${escapeHtml(symbol)} / ${escapeHtml(quoteType)}</span></div>
+                <div class="result-item"><span class="result-label">Name:</span><span class="result-value">${escapeHtml(name)}</span></div>
+                <div class="result-item"><span class="result-label">Börse:</span><span class="result-value">${escapeHtml(exchangeDisplay)}</span></div>
+                ${rangeHtml}
+                ${fundamentalsHtml}
+            </div>`;
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">Vortageskurs:</span><span class="result-value">${prevClose != null ? formatAmountWithCurrency(prevClose, currency) : '–'}</span></div>
+                <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Veränderung:</span><span class="result-value">${formatChangeHtml(changeAbs, changePct, currency)}</span></div>
+            </div>`;
+            if (targetDate && priceAtDate !== null) {
+                const formattedDate = actualDateFound ? formatDate(actualDateFound) : targetDate;
+                html += `<div class="info-box">
+                    <div class="result-item"><span class="result-label">Kaufkurs am ${formattedDate}:</span><span class="result-value">${formatAmountWithCurrency(priceAtDate, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                    <div class="result-item"><span class="result-label">Veränderung seit ${formattedDate}:</span><span class="result-value">${formatPercentHtml(ddDate)}</span></div>
+                    <div class="chart-toolbar">
+                        <div class="chart-toolbar-left">
+                            <div class="chart-controls">
+                                <button type="button" id="toggle200Day" class="${chartState.show200Day ? 'active' : ''}"><i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage</button>
+                                <button type="button" id="toggle200Week" class="${chartState.show200Week ? 'active' : ''}"><i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen</button>
+                            </div>
+                        </div>
+                        <span class="chart-tooltip-bubble" id="chartTooltipBubble"></span>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="chartKauf" width="600" height="240"></canvas>
+                        <div class="chart-legend" id="chartLegend">
+                            <span class="legend-item"><span class="swatch swatch-green"></span> grün = ATH-Datum</span>
+                            <span class="legend-item"><span class="swatch swatch-red"></span> rot = Kaufdatum</span>
+                            <span class="legend-item" id="legend200Day" style="${chartState.show200Day ? '' : 'display:none;'}"><span class="swatch swatch-yellow"></span> gelbe Linie = Durchschnitt 200 Tage</span>
+                            <span class="legend-item" id="legend200Week" style="${chartState.show200Week ? '' : 'display:none;'}"><span class="swatch swatch-orange"></span> orange Linie = Durchschnitt 200 Wochen (Charlie Munger: Kurzer Abstand = gute Einstiegschance für Burggraben AGs.)</span>
+                        </div>
+                        <div class="chart-slider-wrap">
+                            <input type="range" id="chartSlider" min="0" max="100" value="0" step="1">
+                            <span class="slider-date" id="chartSliderDate"></span>
+                        </div>
+                    </div>
+                </div>`;
+            } else if (targetDate) {
+                html += `<div class="info-box"><div class="result-item error">Für das gewählte Datum liegen keine Kursdaten vor.</div></div>`;
+            }
+            const athLabel = athInfo.athDate ? `Allzeithoch (ATH, 10J) vom ${formatDate(athInfo.athDate)}` : 'Allzeithoch (ATH, 10J)';
+            html += `<div class="info-box">
+                <div class="result-item"><span class="result-label">${athLabel}: <button type="button" class="info-icon" data-info="ath" title="ATH-Details anzeigen"><i data-lucide="info"></i></button></span><span class="result-value">${formatAmountWithCurrency(athInfo.ath, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Aktueller Kurs:</span><span class="result-value">${formatAmountWithCurrency(currentPrice, currency)}</span></div>
+                <div class="result-item"><span class="result-label">Veränderung vom ATH:</span><span class="result-value">${formatPercentHtml(ddAth)}</span></div>
+            </div>`;
+            resultBox.innerHTML = html;
+            if (window.lucide) lucide.createIcons();
+            const chartKauf = document.getElementById('chartKauf');
+            if (chartKauf) {
+                drawChart(chartKauf, athInfo.points, {
+                    chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs,
+                    show200Day: chartState.show200Day, show200Week: chartState.show200Week,
+                    sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week,
+                    sliderTs: chartState.sliderTs
+                });
+            }
+            setupSlider(athInfo.points);
+            function redraw() {
+                const c = document.getElementById('chartKauf');
+                if (c) drawChart(c, chartState.dailyPoints, {
+                    chartStartTs: chartState.chartStartTs, buyDateTs: chartState.buyDateTs, athDateTs: chartState.athDateTs,
+                    show200Day: chartState.show200Day, show200Week: chartState.show200Week,
+                    sma200Day: chartState.sma200Day, sma200Week: chartState.sma200Week, sliderTs: chartState.sliderTs
+                });
+            }
+            const tDay = document.getElementById('toggle200Day');
+            const tWeek = document.getElementById('toggle200Week');
+            const lDay = document.getElementById('legend200Day');
+            const lWeek = document.getElementById('legend200Week');
+            if (tDay) tDay.addEventListener('click', function() {
+                chartState.show200Day = !chartState.show200Day;
+                tDay.classList.toggle('active', chartState.show200Day);
+                tDay.innerHTML = `<i data-lucide="${chartState.show200Day ? 'toggle-right' : 'toggle-left'}"></i> 200 Tage`;
+                if (lDay) lDay.style.display = chartState.show200Day ? '' : 'none';
+                if (window.lucide) lucide.createIcons();
+                redraw();
+            });
+            if (tWeek) tWeek.addEventListener('click', function() {
+                chartState.show200Week = !chartState.show200Week;
+                tWeek.classList.toggle('active', chartState.show200Week);
+                tWeek.innerHTML = `<i data-lucide="${chartState.show200Week ? 'toggle-right' : 'toggle-left'}"></i> 200 Wochen`;
+                if (lWeek) lWeek.style.display = chartState.show200Week ? '' : 'none';
+                if (window.lucide) lucide.createIcons();
+                redraw();
+            });
+        } catch (err) {
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `<div class="error">Fehler: ${err.message}</div>`;
+        } finally {
+            calcBtn.disabled = false; calcBtn.textContent = 'Berechnen';
+        }
+    }
+
+    calcBtn.addEventListener('click', calculate);
+    symbolInput.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+    dateInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dateInput.blur(); calculate(); } });
+
+    if (window.lucide) lucide.createIcons();
+})();
 </script>
+
 </body>
 </html>
